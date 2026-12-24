@@ -414,6 +414,42 @@ footer p {
   margin-top: 9px;
 }
 
+
+/* RESEARCH VAULT */
+.vault { padding: 82px 0; background: #101d31; }
+.vault-shell { max-width: 920px; margin: 30px auto 0; background: #14243a; border: 1px solid rgba(84,214,232,.22); border-radius: 12px; padding: 28px; }
+.vault-lock { max-width: 430px; margin: auto; text-align: center; }
+.vault-lock-icon { width: 54px; height: 54px; margin: 0 auto 16px; display:grid; place-items:center; border:1px solid var(--gold); border-radius:14px; color:var(--gold); font-size:24px; }
+.vault-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; text-align:left; margin-top:22px; }
+.vault-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.vault-field.full { grid-column:1/-1; }
+.vault-field label { color:var(--muted); font-size:10px; letter-spacing:1px; text-transform:uppercase; }
+.vault-field input,.vault-field textarea { width:100%; padding:12px 13px; color:var(--white); background:#091321; border:1px solid rgba(255,255,255,.14); border-radius:5px; font:inherit; font-size:13px; }
+.vault-field input:focus,.vault-field textarea:focus { outline:none; border-color:var(--cyan); }
+.vault-field input[type=file] { font-size:11px; }
+.vault-field textarea { min-height:86px; resize:vertical; }
+.vault-submit { border:0; cursor:pointer; }
+.vault-message { min-height:22px; margin-top:12px; color:var(--cyan); font-size:12px; }
+.vault-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:24px; padding-bottom:17px; border-bottom:1px solid var(--line); }
+.vault-toolbar small { color:var(--muted); }
+.vault-secondary { background:transparent; border:1px solid rgba(255,255,255,.22); color:var(--white); cursor:pointer; }
+.vault-records { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:28px; }
+.vault-record { min-width:0; overflow:hidden; background:#0b1729; border:1px solid var(--line); border-radius:8px; }
+.vault-record img { width:100%; height:190px; object-fit:contain; background:#07101d; display:block; }
+.vault-record-body { padding:16px; }
+.vault-record h3 { font-size:15px; margin-bottom:6px; overflow-wrap:anywhere; }
+.vault-record p { color:var(--muted); font-size:11px; margin:4px 0; overflow-wrap:anywhere; }
+.vault-record audio { width:100%; margin-top:12px; height:34px; }
+.vault-empty { grid-column:1/-1; padding:24px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:8px; font-size:13px; }
+.vault-hidden { display:none !important; }
+@media(max-width:600px) {
+ .vault { padding:60px 0; }
+ .vault-shell { padding:18px; }
+ .vault-form,.vault-records { grid-template-columns:1fr; }
+ .vault-field.full { grid-column:auto; }
+ .vault-record img { height:170px; }
+}
+
 /* MOBILE */
 
 .menu-toggle {
@@ -478,6 +514,7 @@ footer p {
         <a href="#about">ABOUT</a>
         <a href="#areas">AREAS OF STUDY</a>
         <a href="#research">ANALYSIS</a>
+        <a href="#vault">RESEARCH VAULT</a>
         <a href="#contact" class="nav-cta">EXPLORE</a>
       </div>
     </nav>
@@ -648,6 +685,73 @@ footer p {
   </div>
 </section>
 
+
+<section class="vault" id="vault">
+  <div class="container">
+    <div class="section-label">PRIVATE RESEARCH COLLECTION</div>
+    <h2 class="section-title">CAPS Research Vault</h2>
+    <p class="section-description">A private workspace for preserving spectrogram images together with their original audio recordings.</p>
+
+    <div class="vault-shell">
+      <div id="vaultLogin" class="vault-lock">
+        <div class="vault-lock-icon">⌑</div>
+        <h3 style="font-size:18px;margin-bottom:7px">Research access</h3>
+        <p style="color:var(--muted);font-size:12px">Enter your master key to access the private research collection.</p>
+        <form id="vaultLoginForm" class="vault-form" style="grid-template-columns:1fr">
+          <div class="vault-field">
+            <label for="vaultPassword">Master access key</label>
+            <input id="vaultPassword" type="password" autocomplete="current-password" required maxlength="512" placeholder="Enter your private key">
+          </div>
+          <button class="btn btn-gold vault-submit" type="submit" id="vaultLoginButton">UNLOCK RESEARCH VAULT</button>
+        </form>
+        <div class="vault-message" id="vaultLoginMessage" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="vaultWorkspace" class="vault-hidden">
+        <div class="vault-toolbar">
+          <div><strong style="font-size:15px">Research records</strong><br><small>Private session · expires after 30 minutes</small></div>
+          <button class="btn vault-secondary" id="vaultLogout" type="button">LOCK VAULT</button>
+        </div>
+        <form id="vaultRecordForm" class="vault-form">
+          <div class="vault-field full">
+            <label for="recordTitle">Research title *</label>
+            <input id="recordTitle" name="title" required maxlength="160" placeholder="e.g. Vowel /iː/ — speaker sample 01">
+          </div>
+          <div class="vault-field">
+            <label for="recordIPA">Phonetic transcription</label>
+            <input id="recordIPA" name="phonetic_transcription" maxlength="500" placeholder="/iː/">
+          </div>
+          <div class="vault-field">
+            <label for="recordLanguage">Language</label>
+            <input id="recordLanguage" name="language" maxlength="80" placeholder="English, Spanish...">
+          </div>
+          <div class="vault-field">
+            <label for="recordDate">Recording date</label>
+            <input id="recordDate" name="recorded_at" type="date">
+          </div>
+          <div class="vault-field">
+            <label for="recordImage">Spectrogram image * (PNG, JPG, WebP · max 15 MB)</label>
+            <input id="recordImage" name="spectrogram" type="file" accept="image/png,image/jpeg,image/webp" required>
+          </div>
+          <div class="vault-field full">
+            <label for="recordAudio">Original audio * (MP3, WAV, M4A, AAC, OGG, WebM, FLAC · max 50 MB)</label>
+            <input id="recordAudio" name="audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/flac,audio/x-flac" required>
+          </div>
+          <div class="vault-field full">
+            <label for="recordNotes">Research notes</label>
+            <textarea id="recordNotes" name="notes" maxlength="3000" placeholder="Observations, speaker details, analysis notes..."></textarea>
+          </div>
+          <div class="vault-field full">
+            <button class="btn btn-gold vault-submit" id="vaultSaveButton" type="submit">SAVE RESEARCH RECORD</button>
+          </div>
+        </form>
+        <div class="vault-message" id="vaultWorkspaceMessage" role="status" aria-live="polite"></div>
+        <div class="vault-records" id="vaultRecords"><div class="vault-empty">Loading research records...</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="mission">
   <div class="container">
     <div class="section-label">OUR PURPOSE</div>
@@ -686,6 +790,133 @@ document.querySelectorAll(".nav-links a").forEach(link => {
     menuToggle.textContent = "☰";
   });
 });
+
+
+/* CAPS PRIVATE RESEARCH VAULT */
+const CAPS_URL = "https://xuhrhlwsyjxqimaerhrj.supabase.co";
+const CAPS_PUBLIC_KEY = "sb_publishable_lZs6R6ZeHwEgaiMPqfqSkQ_dgDfA-ez";
+const CAPS_GATEWAY = CAPS_URL + "/functions/v1/caps-gateway";
+let capsSessionToken = null;
+let capsSessionTimer = null;
+const vaultLogin = document.getElementById("vaultLogin");
+const vaultWorkspace = document.getElementById("vaultWorkspace");
+const vaultLoginForm = document.getElementById("vaultLoginForm");
+const vaultRecordForm = document.getElementById("vaultRecordForm");
+const vaultLoginMessage = document.getElementById("vaultLoginMessage");
+const vaultWorkspaceMessage = document.getElementById("vaultWorkspaceMessage");
+const vaultRecords = document.getElementById("vaultRecords");
+
+function vaultMessage(node, message, error = false) {
+  node.textContent = message;
+  node.style.color = error ? "#ff9a9a" : "var(--cyan)";
+}
+async function capsRequest(action, options = {}) {
+  const headers = { "apikey": CAPS_PUBLIC_KEY };
+  if (capsSessionToken) headers.Authorization = "Bearer " + capsSessionToken;
+  if (options.body instanceof FormData) {
+    options.body.set("action", action);
+  } else {
+    headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify({ action, ...(options.body || {}) });
+  }
+  const response = await fetch(CAPS_GATEWAY, { method: "POST", headers, body: options.body });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401 && action !== "login") lockCapsVault("Your session expired. Please sign in again.");
+    throw new Error(result.error || "The request could not be completed.");
+  }
+  return result;
+}
+function lockCapsVault(message = "") {
+  capsSessionToken = null;
+  if (capsSessionTimer) clearTimeout(capsSessionTimer);
+  capsSessionTimer = null;
+  vaultWorkspace.classList.add("vault-hidden");
+  vaultLogin.classList.remove("vault-hidden");
+  vaultLoginForm.reset();
+  if (message) vaultMessage(vaultLoginMessage, message, true);
+}
+vaultLoginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("vaultLoginButton");
+  button.disabled = true;
+  button.textContent = "VERIFYING...";
+  vaultMessage(vaultLoginMessage, "Checking access...");
+  try {
+    const password = document.getElementById("vaultPassword").value;
+    const result = await capsRequest("login", { body: { password } });
+    capsSessionToken = result.token;
+    document.getElementById("vaultPassword").value = "";
+    vaultLogin.classList.add("vault-hidden");
+    vaultWorkspace.classList.remove("vault-hidden");
+    capsSessionTimer = setTimeout(() => lockCapsVault("Your 30-minute session has expired. Sign in again."), result.expiresIn * 1000);
+    await loadCapsRecords();
+  } catch (error) {
+    vaultMessage(vaultLoginMessage, error.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "UNLOCK RESEARCH VAULT";
+  }
+});
+async function loadCapsRecords() {
+  vaultRecords.innerHTML = '<div class="vault-empty">Loading research records...</div>';
+  try {
+    const result = await capsRequest("list");
+    if (!result.records.length) {
+      vaultRecords.innerHTML = '<div class="vault-empty">No research records yet. Add your first spectrogram and its original audio above.</div>';
+      return;
+    }
+    vaultRecords.replaceChildren();
+    result.records.forEach((record) => {
+      const article = document.createElement("article");
+      article.className = "vault-record";
+      const image = document.createElement("img");
+      image.src = record.spectrogram_url;
+      image.alt = "Spectrogram: " + record.title;
+      image.loading = "lazy";
+      const content = document.createElement("div");
+      content.className = "vault-record-body";
+      const title = document.createElement("h3");
+      title.textContent = record.title;
+      content.appendChild(title);
+      const details = [record.phonetic_transcription, record.language, record.recorded_at].filter(Boolean).join(" · ");
+      if (details) { const p = document.createElement("p"); p.textContent = details; content.appendChild(p); }
+      if (record.notes) { const p = document.createElement("p"); p.textContent = record.notes; content.appendChild(p); }
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = record.audio_url;
+      audio.setAttribute("aria-label", "Original audio for " + record.title);
+      content.appendChild(audio);
+      article.append(image, content);
+      vaultRecords.appendChild(article);
+    });
+  } catch (error) {
+    vaultRecords.innerHTML = '<div class="vault-empty"></div>';
+    vaultRecords.firstElementChild.textContent = error.message;
+    if (capsSessionToken) vaultMessage(vaultWorkspaceMessage, error.message, true);
+  }
+}
+vaultRecordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("vaultSaveButton");
+  button.disabled = true;
+  button.textContent = "SAVING FILES...";
+  vaultMessage(vaultWorkspaceMessage, "Uploading the spectrogram and original audio securely...");
+  try {
+    const form = new FormData(vaultRecordForm);
+    await capsRequest("create", { body: form });
+    vaultRecordForm.reset();
+    vaultMessage(vaultWorkspaceMessage, "Research record saved successfully.");
+    await loadCapsRecords();
+  } catch (error) {
+    vaultMessage(vaultWorkspaceMessage, error.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE RESEARCH RECORD";
+  }
+});
+document.getElementById("vaultLogout").addEventListener("click", () => lockCapsVault("The research vault is locked."));
 
 document.getElementById("year").textContent = new Date().getFullYear();
 </script>
