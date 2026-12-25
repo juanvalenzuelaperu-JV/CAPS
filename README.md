@@ -22,8 +22,11 @@ New paired samples are designed to arrive through a server-to-server intake rout
 - Requires a separate `CAPS_INGEST_KEY` server secret.
 - Accepts a PNG spectrogram and its original audio as one paired submission.
 - Currently validates a capture duration of exactly 1500 ms.
-- Stores a pseudonymous participant code rather than a student's name.
-- Rolls back the first file if the second file or database record cannot be saved.
+- Stores a stable pseudonymous participant code and pseudonymous references for the student's active groups; names, email addresses, and portal credentials are not transferred to CAPS.
+- Requires a valid British English IPA category and phoneme selected by the student.
+- Stores each sample under a category/phoneme/participant/capture folder, without overwriting earlier attempts.
+- Saves a JSON record with the capture timestamp, duration, audio/image file names, and technical spectrogram parameters (sample rate, FFT/window size, smoothing, frequency range/scale, canvas dimensions, and the renderer's frame-driven hop method).
+- Rolls back previously uploaded files if a later file or the database record cannot be saved.
 
 **Important:** The `CAPS_INGEST_KEY` must be configured as an Edge Function secret in both CAPS Research and the School's `DATABASEJV` project, using the same private value (at least 32 characters). The School-side `caps-relay` function validates the signed-in student, derives a stable pseudonymous participant code, and forwards the paired files. Until the secret is configured in both projects, intake returns HTTP 503. Never place this secret, the Supabase service-role key, or any other privileged credential in this repository or browser code.
 
@@ -35,7 +38,8 @@ Private Storage buckets:
 - `caps-audio` — student research samples
 - `caps-spectrograms` — student research samples
 - `caps-models` — official British English IPA models
+- `caps-student-metadata` — JSON records for student captures
 
-Official model metadata is stored in `public.caps_models`, with one canonical folder per category/phoneme pair. The folder's JSON record preserves its category, IPA symbol, researcher, capture timestamp, creation timestamp, duration, and file names.
+Official model metadata is stored in `public.caps_models`, with one canonical folder per category/phoneme pair. Student sample metadata is stored alongside the sample record in the private `caps-student-metadata` bucket, with indexed phoneme/category fields in `public.caps_records`. The folder's JSON record preserves its category, IPA symbol, researcher, capture timestamp, creation timestamp, duration, and file names.
 
 The school platform and CAPS remain separate projects. The school should not receive CAPS administrative credentials.
