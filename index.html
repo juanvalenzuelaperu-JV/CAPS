@@ -103,20 +103,18 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <div id="vaultLogin" class="login">
       <div class="lock-icon" aria-hidden="true">⌑</div>
       <h2>Research access</h2>
-      <p>Sign in with your authorized email. CAPS will send a six-digit verification code.</p>
+      <p>Enter your private CAPS access key to unlock the research archive.</p>
       <form id="vaultLoginForm">
-        <div class="field"><label for="vaultEmail">Authorized email</label><input id="vaultEmail" type="email" autocomplete="email" maxlength="254" required placeholder="Enter your authorized email"></div>
-        <div class="field" id="otpField" style="display:none;margin-top:12px"><label for="vaultOtp">Six-digit verification code</label><input id="vaultOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"></div>
-        <button class="btn btn-gold" id="loginButton" type="submit">SEND ACCESS CODE</button>
+        <div class="field"><label for="vaultPassword">Access key</label><input id="vaultPassword" type="password" autocomplete="current-password" maxlength="512" required placeholder="Enter your CAPS access key"></div>
+        <button class="btn btn-gold" id="loginButton" type="submit">UNLOCK VAULT</button>
       </form>
-      <button class="btn btn-quiet" id="changeEmailButton" type="button" style="display:none;width:100%;margin-top:8px">CHANGE EMAIL</button>
       <div class="message" id="loginMessage" role="status" aria-live="polite"></div>
     </div>
 
     <div id="vaultWorkspace" class="workspace hidden">
       <div class="toolbar">
-        <div class="toolbar-title"><strong>Stored research samples</strong><small>Authenticated private session · persistent until manual sign-out</small></div>
-        <div class="toolbar-actions"><button class="btn btn-quiet" id="refreshButton" type="button">REFRESH</button><button class="btn btn-quiet" id="logoutButton" type="button">LOCK VAULT</button></div>
+        <div class="toolbar-title"><strong>Stored research samples</strong><small>Trusted device · access remembered for 30 days</small></div>
+        <div class="toolbar-actions"><button class="btn btn-quiet" id="refreshButton" type="button">REFRESH</button><button class="btn btn-quiet" id="logoutButton" type="button">CLOSE SESSION</button></div>
       </div>
       <div class="stats">
         <div class="stat"><strong id="sampleCount">0</strong><span>Paired samples</span></div>
@@ -132,14 +130,10 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 
 <footer><div class="wrap"><strong>CAPS · CENTER FOR APPLIED PHONETICS</strong><p>Private acoustic research repository · © <span id="year"></span> CAPS</p></div></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const CAPS_URL = "https://xuhrhlwsyjxqimaerhrj.supabase.co";
 const CAPS_PUBLIC_KEY = "sb_publishable_lZs6R6ZeHwEgaiMPqfqSkQ_dgDfA-ez";
 const CAPS_GATEWAY = CAPS_URL + "/functions/v1/caps-gateway";
-const authClient = window.supabase.createClient(CAPS_URL, CAPS_PUBLIC_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-});
 let sessionToken = null;
 let allRecords = [];
 const loginPanel = document.getElementById("vaultLogin");
@@ -148,12 +142,9 @@ const loginForm = document.getElementById("vaultLoginForm");
 const recordsNode = document.getElementById("vaultRecords");
 const loginMessage = document.getElementById("loginMessage");
 const workspaceMessage = document.getElementById("workspaceMessage");
-const emailInput = document.getElementById("vaultEmail");
-const otpField = document.getElementById("otpField");
-const otpInput = document.getElementById("vaultOtp");
+const passwordInput = document.getElementById("vaultPassword");
 const loginButton = document.getElementById("loginButton");
-const changeEmailButton = document.getElementById("changeEmailButton");
-let otpSent = false;
+const DEVICE_TOKEN_KEY = "caps_vault_device_token";
 
 function message(node, value, isError = false) {
   node.textContent = value;
@@ -173,14 +164,11 @@ async function capsRequest(action, body = {}) {
 async function lockVault(note = "") {
   sessionToken = null;
   allRecords = [];
-  await authClient.auth.signOut({ scope: "local" });
+  localStorage.removeItem(DEVICE_TOKEN_KEY);
   workspace.classList.add("hidden");
   loginPanel.classList.remove("hidden");
   loginForm.reset();
-  otpSent = false;
-  otpField.style.display = "none";
-  changeEmailButton.style.display = "none";
-  loginButton.textContent = "SEND ACCESS CODE";
+  loginButton.textContent = "UNLOCK VAULT";
   recordsNode.replaceChildren();
   if (note) message(loginMessage, note, true);
 }
@@ -259,8 +247,9 @@ async function loadRecords() {
     recordsNode.appendChild(empty); message(workspaceMessage, error.message, true);
   }
 }
-async function openWorkspace(session) {
-  sessionToken = session.access_token;
+async function openWorkspace(token) {
+  sessionToken = token;
+  localStorage.setItem(DEVICE_TOKEN_KEY, token);
   loginPanel.classList.add("hidden");
   workspace.classList.remove("hidden");
   await loadRecords();
@@ -268,49 +257,32 @@ async function openWorkspace(session) {
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
   loginButton.disabled = true;
+  message(loginMessage, "Checking your access key...");
   try {
-    const email = emailInput.value.trim().toLowerCase();
-    if (!otpSent) {
-      message(loginMessage, "Sending your six-digit access code...");
-      const { error } = await authClient.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-      if (error) throw error;
-      otpSent = true;
-      otpField.style.display = "block";
-      otpInput.required = true;
-      changeEmailButton.style.display = "block";
-      loginButton.textContent = "VERIFY ACCESS CODE";
-      message(loginMessage, "Code sent. Check your email and enter the six digits.");
-      otpInput.focus();
-    } else {
-      message(loginMessage, "Verifying your access code...");
-      const { data, error } = await authClient.auth.verifyOtp({ email, token: otpInput.value.trim(), type: "email" });
-      if (error) throw error;
-      if (!data.session) throw new Error("No se pudo iniciar la sesión. Solicita un nuevo código.");
-      await openWorkspace(data.session);
-    }
+    const result = await capsRequest("login", { password: passwordInput.value });
+    if (!result.token) throw new Error("The server did not issue an access session.");
+    passwordInput.value = "";
+    await openWorkspace(result.token);
   } catch (error) {
-    message(loginMessage, error.message || "Unable to authenticate.", true);
+    message(loginMessage, error.message || "Unable to unlock CAPS.", true);
   } finally {
     loginButton.disabled = false;
   }
-});
-changeEmailButton.addEventListener("click", () => {
-  otpSent = false; otpInput.value = ""; otpInput.required = false;
-  otpField.style.display = "none"; changeEmailButton.style.display = "none";
-  loginButton.textContent = "SEND ACCESS CODE";
-  message(loginMessage, "Enter the authorized email address.");
-});
-authClient.auth.onAuthStateChange((_event, session) => {
-  if (session?.access_token) { sessionToken = session.access_token; }
-  else { sessionToken = null; }
 });
 document.getElementById("refreshButton").addEventListener("click", loadRecords);
 document.getElementById("logoutButton").addEventListener("click", () => lockVault("The research vault is locked."));
 document.getElementById("recordSearch").addEventListener("input", renderRecords);
 document.getElementById("year").textContent = new Date().getFullYear();
 (async () => {
-  const { data: { session } } = await authClient.auth.getSession();
-  if (session) await openWorkspace(session);
+  const rememberedToken = localStorage.getItem(DEVICE_TOKEN_KEY);
+  if (!rememberedToken) return;
+  sessionToken = rememberedToken;
+  try {
+    await capsRequest("verify");
+    await openWorkspace(rememberedToken);
+  } catch {
+    await lockVault("Your remembered device session has expired. Enter your access key again.");
+  }
 })();
 </script>
 </body>
