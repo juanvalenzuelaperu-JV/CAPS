@@ -73,23 +73,45 @@ function extension(mime: string, kind: "image" | "audio") {
   return map[mime.toLowerCase()] ?? null;
 }
 async function withSignedUrls(admin: ReturnType<typeof createClient>, record: Record<string, unknown>) {
-  const [image, audio] = await Promise.all([
+  const [image, audio, metadata] = await Promise.all([
     admin.storage.from("caps-spectrograms").createSignedUrl(String(record.spectrogram_path), 1800),
     admin.storage.from("caps-audio").createSignedUrl(String(record.audio_path), 1800),
+    record.metadata_path
+      ? admin.storage.from("caps-student-metadata").createSignedUrl(String(record.metadata_path), 1800, { download: "informacion_muestra.json" })
+      : Promise.resolve({ data: { signedUrl: null }, error: null }),
   ]);
-  if (image.error || audio.error) throw new Error("Could not sign private files");
-  return { ...record, spectrogram_url: image.data.signedUrl, audio_url: audio.data.signedUrl };
+  if (image.error || audio.error || metadata.error) throw new Error("Could not sign private files");
+  return { ...record, spectrogram_url: image.data.signedUrl, audio_url: audio.data.signedUrl, metadata_url: metadata.data.signedUrl };
+}
+function safeStorageSegment(value: string) {
+  const safe = value
+    .replace(/[^\\x00-\\x7F]/g, (character) => "_u" + character.codePointAt(0)!.toString(16) + "_")
+    .replace(/[^A-Za-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 100);
+  if (!safe) throw new Error("Could not create a safe storage path.");
+  return safe;
 }
 async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: FormData) {
   const participantCode = String(form.get("participant_code") ?? "").trim();
   const durationMs = Number(form.get("duration_ms") ?? 0);
-  const transcription = String(form.get("phonetic_transcription") ?? "").trim();
-  const language = String(form.get("language") ?? "").trim();
+  const category = String(form.get("category") ?? "").trim();
+  const phoneme = String(form.get("phoneme") ?? "").trim();
+  const capturedAtRaw = String(form.get("captured_at") ?? "").trim();
   const recordedAt = String(form.get("recorded_at") ?? "").trim();
+  const rawTechnical = String(form.get("technical_metadata") ?? "{}");
+  const rawGroups = String(form.get("group_codes") ?? "[]");
   const image = form.get("spectrogram");
   const audio = form.get("audio");
-
+  const allowed: Record<string, string[]> = {
+    vocales: ["ɪ","e","æ","ʌ","ɒ","ʊ","ə","iː","ɑː","ɔː","uː","ɜː"],
+    diptongos: ["eɪ","aɪ","ɔɪ","əʊ","aʊ","ɪə","eə","ʊə"],
+    consonantes: ["p","b","t","d","k","ɡ","f","v","θ","ð","s","z","ʃ","ʒ","h","tʃ","dʒ","m","n","ŋ","l","ɹ","j","w"]
+  };
   if (!/^[A-Za-z0-9_-]{2,80}$/.test(participantCode)) throw new Error("Invalid participant code");
+  if (!Object.prototype.hasOwnProperty.call(allowed, category) || !allowed[category].includes(phoneme)) {
+    throw new Error("Invalid British English IPA category or phoneme");
+  }
   if (durationMs !== 1500) throw new Error("CAPS currently accepts captures of exactly 1500 ms");
   if (!(image instanceof File) || !(audio instanceof File)) throw new Error("Both paired files are required");
   if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
@@ -98,54 +120,94 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (!audioExt) throw new Error("Unsupported audio format");
   if (image.size < 1 || image.size > 8 * 1024 * 1024) throw new Error("Spectrogram must be 8 MB or smaller");
   if (audio.size < 1 || audio.size > 5 * 1024 * 1024) throw new Error("Audio must be 5 MB or smaller");
-  if (transcription.length > 500 || language.length > 80) throw new Error("Metadata exceeds the allowed length");
-  if (recordedAt && !/^\d{4}-\d{2}-\d{2}$/.test(recordedAt)) throw new Error("Invalid recording date");
-
-  const requestedId = String(form.get("capture_id") ?? "").trim();
-  const id = requestedId || crypto.randomUUID();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+  if (rawTechnical.length > 12000 || rawGroups.length > 8000) throw new Error("Metadata exceeds the allowed length");
+  let technical: Record<string, unknown>;
+  let groupCodes: string[];
+  try {
+    technical = JSON.parse(rawTechnical);
+    groupCodes = JSON.parse(rawGroups);
+  } catch { throw new Error("Invalid capture metadata"); }
+  if (!technical || typeof technical !== "object" || Array.isArray(technical)) throw new Error("Invalid technical metadata");
+  if (!Array.isArray(groupCodes) || groupCodes.length > 20 || groupCodes.some(code => typeof code !== "string" || !/^[A-Za-z0-9_-]{8,80}$/.test(code))) {
+    throw new Error("Invalid student group references");
+  }
+  if (recordedAt && !/^\\d{4}-\\d{2}-\\d{2}$/.test(recordedAt)) throw new Error("Invalid recording date");
+  const capturedAt = capturedAtRaw && !Number.isNaN(Date.parse(capturedAtRaw))
+    ? new Date(capturedAtRaw).toISOString()
+    : new Date().toISOString();
+  const captureId = String(form.get("capture_id") ?? "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(captureId)) {
     throw new Error("Invalid capture identifier");
   }
-  const { data: existing, error: existingError } = await admin.from("caps_records").select("id").eq("id", id).maybeSingle();
+  const { data: existing, error: existingError } = await admin.from("caps_records")
+    .select("id").eq("source_capture_id", captureId).maybeSingle();
   if (existingError) throw existingError;
-  if (existing) return { id, duplicate: true };
+  if (existing) return { id: existing.id, duplicate: true };
 
-  const imagePath = id + "/spectrogram.png";
-  const audioPath = id + "/original." + audioExt;
-  const imageUpload = await admin.storage.from("caps-spectrograms").upload(imagePath, await image.arrayBuffer(), { contentType: "image/png", upsert: false });
+  const id = crypto.randomUUID();
+  const folderPath = category + "/" + safeStorageSegment(phoneme) + "/" + participantCode + "/" + id;
+  const imagePath = folderPath + "/espectrograma.png";
+  const audioPath = folderPath + "/audio_original." + audioExt;
+  const metadataPath = folderPath + "/informacion_muestra.json";
+  const metadata = {
+    sample_id: id,
+    source_capture_id: captureId,
+    participant_code: participantCode,
+    group_codes: groupCodes,
+    category,
+    phoneme,
+    phonetic_system: "British English IPA · RP reference inventory",
+    capture_source: "school_portal",
+    captured_at: capturedAt,
+    recorded_at: recordedAt || null,
+    duration_ms: durationMs,
+    audio_file: "audio_original." + audioExt,
+    spectrogram_file: "espectrograma.png",
+    technical_metadata: technical,
+  };
+  const imageBucket = admin.storage.from("caps-spectrograms");
+  const audioBucket = admin.storage.from("caps-audio");
+  const metadataBucket = admin.storage.from("caps-student-metadata");
+  const uploaded: Array<{ bucket: typeof imageBucket; path: string }> = [];
+  const cleanup = async () => {
+    await Promise.all(uploaded.map(item => item.bucket.remove([item.path])));
+  };
+  const imageUpload = await imageBucket.upload(imagePath, await image.arrayBuffer(), { contentType: "image/png", upsert: false });
   if (imageUpload.error) throw imageUpload.error;
-  const audioUpload = await admin.storage.from("caps-audio").upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
-  if (audioUpload.error) {
-    await admin.storage.from("caps-spectrograms").remove([imagePath]);
-    throw audioUpload.error;
-  }
+  uploaded.push({ bucket: imageBucket, path: imagePath });
+  const audioUpload = await audioBucket.upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
+  if (audioUpload.error) { await cleanup(); throw audioUpload.error; }
+  uploaded.push({ bucket: audioBucket, path: audioPath });
+  const metadataUpload = await metadataBucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
+  if (metadataUpload.error) { await cleanup(); throw metadataUpload.error; }
+  uploaded.push({ bucket: metadataBucket, path: metadataPath });
 
-  const title = "Voice sample · " + participantCode + " · " + (recordedAt || new Date().toISOString().slice(0, 10));
+  const title = "Student sample · " + participantCode + " · /" + phoneme + "/ · " + recordedAt;
   const { data: record, error } = await admin.from("caps_records").insert({
     id,
+    source_capture_id: captureId,
     title,
     participant_code: participantCode,
+    group_codes: groupCodes,
+    phoneme_category: category,
+    phoneme,
+    folder_path: folderPath,
+    metadata_path: metadataPath,
+    technical_metadata: technical,
+    captured_at: capturedAt,
     capture_source: "school_portal",
     duration_ms: durationMs,
-    phonetic_transcription: transcription || null,
-    language: language || null,
+    phonetic_transcription: "/" + phoneme + "/",
+    language: "en-GB",
     recorded_at: recordedAt || null,
     audio_mime_type: audioMime,
     spectrogram_mime_type: "image/png",
     spectrogram_path: imagePath,
     audio_path: audioPath,
   }).select("*").single();
-
-  if (error) {
-    await Promise.all([
-      admin.storage.from("caps-spectrograms").remove([imagePath]),
-      admin.storage.from("caps-audio").remove([audioPath]),
-    ]);
-    throw error;
-  }
+  if (error) { await cleanup(); throw error; }
   return record;
 }
-
 
 async function withSignedModelUrls(admin: ReturnType<typeof createClient>, model: Record<string, unknown>) {
   const bucket = admin.storage.from("caps-models");
