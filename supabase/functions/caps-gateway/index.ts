@@ -85,7 +85,7 @@ async function withSignedUrls(admin: ReturnType<typeof createClient>, record: Re
 }
 function safeStorageSegment(value: string) {
   const safe = value
-    .replace(/[^\\x00-\\x7F]/g, (character) => "_u" + character.codePointAt(0)!.toString(16) + "_")
+    .replace(/[^\x00-\x7F]/g, (character) => "_u" + character.codePointAt(0)!.toString(16) + "_")
     .replace(/[^A-Za-z0-9_-]+/g, "_")
     .replace(/^_+|_+$/g, "")
     .slice(0, 100);
@@ -253,7 +253,7 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   // Storage object keys must use ASCII-safe path segments. Keep the real IPA
   // symbol and original folder name in the database/JSON metadata.
   const folderSlug = folderName
-    .replace(/[^\\x00-\\x7F]/g, (character) => "_u" + character.codePointAt(0)!.toString(16) + "_")
+    .replace(/[^\x00-\x7F]/g, (character) => "_u" + character.codePointAt(0)!.toString(16) + "_")
     .replace(/[^A-Za-z0-9_-]+/g, "_")
     .replace(/^_+|_+$/g, "")
     .slice(0, 120);
