@@ -22,7 +22,7 @@ async function hmac(secret: string, value: string) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
 }
 async function issueToken(secret: string) {
-  const payload = enc(new TextEncoder().encode(JSON.stringify({ scope: "caps-owner", exp: Math.floor(Date.now() / 1000) + 1800 })));
+  const payload = enc(new TextEncoder().encode(JSON.stringify({ scope: "caps-owner", exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60 })));
   return payload + "." + enc(await hmac(secret, payload));
 }
 async function validToken(secret: string, token: string) {
@@ -47,6 +47,13 @@ function sameSecret(a: string, b: string) {
   let diff = x.length ^ y.length;
   for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
+}
+function getTokenSigningSecret() {
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) return raw;
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  throw new Error("Missing server token signing key");
 }
 function getAdmin() {
   const url = Deno.env.get("SUPABASE_URL");
@@ -183,12 +190,12 @@ Deno.serve(async (req: Request) => {
       if (allowed !== true) return json({ error: "Demasiados intentos. Espera 15 minutos." }, 429, origin);
       const supplied = typeof body.password === "string" ? body.password : "";
       if (!supplied || supplied.length > 512 || !sameSecret(secret, supplied)) return json({ error: "Clave incorrecta." }, 401, origin);
-      return json({ ok: true, token: await issueToken(secret), expiresIn: 1800 }, 200, origin);
+      return json({ ok: true, token: await issueToken(getTokenSigningSecret()), expiresIn: 30 * 24 * 60 * 60 }, 200, origin);
     }
 
     const authorization = req.headers.get("Authorization") ?? "";
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!(await validToken(secret, token))) return json({ error: "Sesión inválida o vencida. Ingresa nuevamente." }, 401, origin);
+    if (!(await validToken(getTokenSigningSecret(), token))) return json({ error: "Sesión inválida o vencida. Ingresa nuevamente." }, 401, origin);
     if (action === "verify") return json({ ok: true, authenticated: true }, 200, origin);
     if (action === "list") {
       const admin = getAdmin();
