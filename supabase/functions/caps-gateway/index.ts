@@ -169,7 +169,7 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const allowed = {
     vocales: ["ɪ","e","æ","ʌ","ɒ","ʊ","ə","iː","ɑː","ɔː","uː","ɜː"],
     diptongos: ["eɪ","aɪ","ɔɪ","əʊ","aʊ","ɪə","eə","ʊə"],
-    consonantes: ["p","b","t","d","k","ɡ","f","v","θ","ð","s","z","ʃ","ʒ","h","tʃ","dʒ","m","n","ŋ","l","r","j","w"]
+    consonantes: ["p","b","t","d","k","ɡ","f","v","θ","ð","s","z","ʃ","ʒ","h","tʃ","dʒ","m","n","ŋ","l","ɹ","j","w"]
   } as Record<string, string[]>;
   if (!Object.prototype.hasOwnProperty.call(allowed, category) || !allowed[category].includes(phoneme)) {
     throw new Error("Invalid British English IPA category or phoneme");
