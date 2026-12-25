@@ -24,7 +24,7 @@ New paired samples are designed to arrive through a server-to-server intake rout
 - Stores a pseudonymous participant code rather than a student's name.
 - Rolls back the first file if the second file or database record cannot be saved.
 
-**Important:** The `CAPS_INGEST_KEY` must be configured as an Edge Function secret, and the School portal must use its own server-side relay to submit files. Never place this secret, the Supabase service-role key, or any other privileged credential in this repository or browser code.
+**Important:** The `CAPS_INGEST_KEY` must be configured as an Edge Function secret before the intake route will accept submissions (until then it returns HTTP 503). The School portal must use its own server-side relay to submit files. Never place this secret, the Supabase service-role key, or any other privileged credential in this repository or browser code.
 
 ## Supabase resources
 
