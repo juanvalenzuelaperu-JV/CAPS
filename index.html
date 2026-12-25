@@ -103,17 +103,19 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <div id="vaultLogin" class="login">
       <div class="lock-icon" aria-hidden="true">⌑</div>
       <h2>Research access</h2>
-      <p>Enter your private master key to open the collection. Access sessions expire automatically after 30 minutes.</p>
+      <p>Sign in with your authorized email. CAPS will send a six-digit verification code.</p>
       <form id="vaultLoginForm">
-        <div class="field"><label for="vaultPassword">Master access key</label><input id="vaultPassword" type="password" autocomplete="current-password" maxlength="512" required placeholder="Enter your private key"></div>
-        <button class="btn btn-gold" id="loginButton" type="submit">UNLOCK RESEARCH VAULT</button>
+        <div class="field"><label for="vaultEmail">Authorized email</label><input id="vaultEmail" type="email" autocomplete="email" maxlength="254" required placeholder="Enter your authorized email"></div>
+        <div class="field" id="otpField" style="display:none;margin-top:12px"><label for="vaultOtp">Six-digit verification code</label><input id="vaultOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"></div>
+        <button class="btn btn-gold" id="loginButton" type="submit">SEND ACCESS CODE</button>
       </form>
+      <button class="btn btn-quiet" id="changeEmailButton" type="button" style="display:none;width:100%;margin-top:8px">CHANGE EMAIL</button>
       <div class="message" id="loginMessage" role="status" aria-live="polite"></div>
     </div>
 
     <div id="vaultWorkspace" class="workspace hidden">
       <div class="toolbar">
-        <div class="toolbar-title"><strong>Stored research samples</strong><small>Private session · 30-minute access window</small></div>
+        <div class="toolbar-title"><strong>Stored research samples</strong><small>Authenticated private session · persistent until manual sign-out</small></div>
         <div class="toolbar-actions"><button class="btn btn-quiet" id="refreshButton" type="button">REFRESH</button><button class="btn btn-quiet" id="logoutButton" type="button">LOCK VAULT</button></div>
       </div>
       <div class="stats">
@@ -130,20 +132,28 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 
 <footer><div class="wrap"><strong>CAPS · CENTER FOR APPLIED PHONETICS</strong><p>Private acoustic research repository · © <span id="year"></span> CAPS</p></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const CAPS_URL = "https://xuhrhlwsyjxqimaerhrj.supabase.co";
 const CAPS_PUBLIC_KEY = "sb_publishable_lZs6R6ZeHwEgaiMPqfqSkQ_dgDfA-ez";
 const CAPS_GATEWAY = CAPS_URL + "/functions/v1/caps-gateway";
+const authClient = window.supabase.createClient(CAPS_URL, CAPS_PUBLIC_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 let sessionToken = null;
-let sessionTimer = null;
 let allRecords = [];
-
 const loginPanel = document.getElementById("vaultLogin");
 const workspace = document.getElementById("vaultWorkspace");
 const loginForm = document.getElementById("vaultLoginForm");
 const recordsNode = document.getElementById("vaultRecords");
 const loginMessage = document.getElementById("loginMessage");
 const workspaceMessage = document.getElementById("workspaceMessage");
+const emailInput = document.getElementById("vaultEmail");
+const otpField = document.getElementById("otpField");
+const otpInput = document.getElementById("vaultOtp");
+const loginButton = document.getElementById("loginButton");
+const changeEmailButton = document.getElementById("changeEmailButton");
+let otpSent = false;
 
 function message(node, value, isError = false) {
   node.textContent = value;
@@ -155,19 +165,22 @@ async function capsRequest(action, body = {}) {
   const response = await fetch(CAPS_GATEWAY, { method: "POST", headers, body: JSON.stringify({ action, ...body }) });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && action !== "login") lockVault("Your session expired. Please sign in again.");
+    if (response.status === 401) await lockVault("Your session is invalid or expired. Sign in again.");
     throw new Error(result.error || "The request could not be completed.");
   }
   return result;
 }
-function lockVault(note = "") {
+async function lockVault(note = "") {
   sessionToken = null;
   allRecords = [];
-  if (sessionTimer) clearTimeout(sessionTimer);
-  sessionTimer = null;
+  await authClient.auth.signOut({ scope: "local" });
   workspace.classList.add("hidden");
   loginPanel.classList.remove("hidden");
   loginForm.reset();
+  otpSent = false;
+  otpField.style.display = "none";
+  changeEmailButton.style.display = "none";
+  loginButton.textContent = "SEND ACCESS CODE";
   recordsNode.replaceChildren();
   if (note) message(loginMessage, note, true);
 }
@@ -179,7 +192,6 @@ function renderRecords() {
     record.title, record.participant_code, record.language,
     record.phonetic_transcription, record.recorded_at, record.notes
   ].some(value => safeText(value).toLowerCase().includes(term)));
-
   recordsNode.replaceChildren();
   if (!filtered.length) {
     const empty = document.createElement("div");
@@ -188,11 +200,9 @@ function renderRecords() {
     recordsNode.appendChild(empty);
     return;
   }
-
   filtered.forEach(record => {
     const article = document.createElement("article");
     article.className = "record";
-
     const imageLink = document.createElement("a");
     imageLink.href = record.spectrogram_url;
     imageLink.target = "_blank";
@@ -204,47 +214,32 @@ function renderRecords() {
     image.alt = "Spectrogram for " + safeText(record.title);
     image.loading = "lazy";
     imageLink.appendChild(image);
-
     const body = document.createElement("div");
     body.className = "record-body";
     const title = document.createElement("h3");
     title.textContent = safeText(record.title) || "Untitled research sample";
     body.appendChild(title);
-
     const tags = document.createElement("div");
     tags.className = "meta";
     [record.participant_code ? "Participant " + record.participant_code : "", record.duration_ms ? (record.duration_ms / 1000).toFixed(1) + " s" : "", record.capture_source || ""]
       .filter(Boolean).forEach(value => { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = value; tags.appendChild(tag); });
     if (tags.childElementCount) body.appendChild(tags);
-
     const details = [record.phonetic_transcription, record.language, record.recorded_at].filter(Boolean).join(" · ");
     if (details) { const p = document.createElement("p"); p.textContent = details; body.appendChild(p); }
     if (record.notes) { const p = document.createElement("p"); p.textContent = record.notes; body.appendChild(p); }
-
     const audio = document.createElement("audio");
-    audio.controls = true;
-    audio.preload = "none";
-    audio.src = record.audio_url;
+    audio.controls = true; audio.preload = "none"; audio.src = record.audio_url;
     audio.setAttribute("aria-label", "Original voice recording for " + safeText(record.title));
     body.appendChild(audio);
-
-    const links = document.createElement("div");
-    links.className = "file-actions";
+    const links = document.createElement("div"); links.className = "file-actions";
     const audioDownload = document.createElement("a");
-    audioDownload.href = record.audio_url;
-    audioDownload.target = "_blank";
-    audioDownload.rel = "noopener noreferrer";
+    audioDownload.href = record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
     audioDownload.textContent = "Open / download audio";
     const imageDownload = document.createElement("a");
-    imageDownload.href = record.spectrogram_url;
-    imageDownload.target = "_blank";
-    imageDownload.rel = "noopener noreferrer";
+    imageDownload.href = record.spectrogram_url; imageDownload.target = "_blank"; imageDownload.rel = "noopener noreferrer";
     imageDownload.textContent = "Open spectrogram image";
-    links.append(audioDownload, imageDownload);
-    body.appendChild(links);
-
-    article.append(imageLink, body);
-    recordsNode.appendChild(article);
+    links.append(audioDownload, imageDownload); body.appendChild(links);
+    article.append(imageLink, body); recordsNode.appendChild(article);
   });
 }
 async function loadRecords() {
@@ -260,39 +255,63 @@ async function loadRecords() {
     message(workspaceMessage, "Archive synchronized. Signed file access links expire after 30 minutes.");
   } catch (error) {
     recordsNode.replaceChildren();
-    const empty = document.createElement("div");
-    empty.className = "empty";
-    empty.textContent = error.message;
-    recordsNode.appendChild(empty);
-    message(workspaceMessage, error.message, true);
+    const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = error.message;
+    recordsNode.appendChild(empty); message(workspaceMessage, error.message, true);
   }
+}
+async function openWorkspace(session) {
+  sessionToken = session.access_token;
+  loginPanel.classList.add("hidden");
+  workspace.classList.remove("hidden");
+  await loadRecords();
 }
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const button = document.getElementById("loginButton");
-  button.disabled = true;
-  button.textContent = "VERIFYING...";
-  message(loginMessage, "Verifying secure access...");
+  loginButton.disabled = true;
   try {
-    const password = document.getElementById("vaultPassword").value;
-    const result = await capsRequest("login", { password });
-    sessionToken = result.token;
-    document.getElementById("vaultPassword").value = "";
-    loginPanel.classList.add("hidden");
-    workspace.classList.remove("hidden");
-    sessionTimer = setTimeout(() => lockVault("Your 30-minute session has expired. Sign in again."), result.expiresIn * 1000);
-    await loadRecords();
+    const email = emailInput.value.trim().toLowerCase();
+    if (!otpSent) {
+      message(loginMessage, "Sending your six-digit access code...");
+      const { error } = await authClient.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (error) throw error;
+      otpSent = true;
+      otpField.style.display = "block";
+      otpInput.required = true;
+      changeEmailButton.style.display = "block";
+      loginButton.textContent = "VERIFY ACCESS CODE";
+      message(loginMessage, "Code sent. Check your email and enter the six digits.");
+      otpInput.focus();
+    } else {
+      message(loginMessage, "Verifying your access code...");
+      const { data, error } = await authClient.auth.verifyOtp({ email, token: otpInput.value.trim(), type: "email" });
+      if (error) throw error;
+      if (!data.session) throw new Error("No se pudo iniciar la sesión. Solicita un nuevo código.");
+      await openWorkspace(data.session);
+    }
   } catch (error) {
-    message(loginMessage, error.message, true);
+    message(loginMessage, error.message || "Unable to authenticate.", true);
   } finally {
-    button.disabled = false;
-    button.textContent = "UNLOCK RESEARCH VAULT";
+    loginButton.disabled = false;
   }
+});
+changeEmailButton.addEventListener("click", () => {
+  otpSent = false; otpInput.value = ""; otpInput.required = false;
+  otpField.style.display = "none"; changeEmailButton.style.display = "none";
+  loginButton.textContent = "SEND ACCESS CODE";
+  message(loginMessage, "Enter the authorized email address.");
+});
+authClient.auth.onAuthStateChange((_event, session) => {
+  if (session?.access_token) { sessionToken = session.access_token; }
+  else { sessionToken = null; }
 });
 document.getElementById("refreshButton").addEventListener("click", loadRecords);
 document.getElementById("logoutButton").addEventListener("click", () => lockVault("The research vault is locked."));
 document.getElementById("recordSearch").addEventListener("input", renderRecords);
 document.getElementById("year").textContent = new Date().getFullYear();
+(async () => {
+  const { data: { session } } = await authClient.auth.getSession();
+  if (session) await openWorkspace(session);
+})();
 </script>
 </body>
 </html>
