@@ -131,7 +131,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (!Array.isArray(groupCodes) || groupCodes.length > 20 || groupCodes.some(code => typeof code !== "string" || !/^[A-Za-z0-9_-]{8,80}$/.test(code))) {
     throw new Error("Invalid student group references");
   }
-  if (recordedAt && !/^\\d{4}-\\d{2}-\\d{2}$/.test(recordedAt)) throw new Error("Invalid recording date");
+  if (recordedAt && !/^\d{4}-\d{2}-\d{2}$/.test(recordedAt)) throw new Error("Invalid recording date");
   const capturedAt = capturedAtRaw && !Number.isNaN(Date.parse(capturedAtRaw))
     ? new Date(capturedAtRaw).toISOString()
     : new Date().toISOString();
