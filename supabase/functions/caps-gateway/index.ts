@@ -1,0 +1,205 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const allowedOrigin = "https://juanvalenzuelaperu-jv.github.io";
+const corsHeaders = {
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-caps-ingest-key",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const json = (body: unknown, status = 200, origin?: string | null) => {
+  const headers = new Headers({ ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" });
+  if (origin === allowedOrigin) headers.set("Access-Control-Allow-Origin", allowedOrigin);
+  return new Response(JSON.stringify(body), { status, headers });
+};
+const enc = (v: Uint8Array) => btoa(String.fromCharCode(...v)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+const dec = (v: string) => {
+  const n = v.replace(/-/g, "+").replace(/_/g, "/");
+  const b = atob(n + "=".repeat((4 - n.length % 4) % 4));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+};
+async function hmac(secret: string, value: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+}
+async function issueToken(secret: string) {
+  const payload = enc(new TextEncoder().encode(JSON.stringify({ scope: "caps-owner", exp: Math.floor(Date.now() / 1000) + 1800 })));
+  return payload + "." + enc(await hmac(secret, payload));
+}
+async function validToken(secret: string, token: string) {
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(dec(parts[0])));
+    if (payload.scope !== "caps-owner" || typeof payload.exp !== "number" || payload.exp < Math.floor(Date.now() / 1000)) return false;
+    const expected = await hmac(secret, parts[0]);
+    const supplied = dec(parts[1]);
+    if (supplied.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < supplied.length; i++) diff |= supplied[i] ^ expected[i];
+    return diff === 0;
+  } catch {
+    return false;
+  }
+}
+function sameSecret(a: string, b: string) {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+function getAdmin() {
+  const url = Deno.env.get("SUPABASE_URL");
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let key = legacy;
+  if (raw) {
+    try { key = JSON.parse(raw).default ?? key; } catch { /* use legacy key */ }
+  }
+  if (!url || !key) throw new Error("Missing server Supabase credentials");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+function extension(mime: string, kind: "image" | "audio") {
+  const map: Record<string, string> = kind === "image"
+    ? { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }
+    : { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/aac": "aac", "audio/flac": "flac", "audio/x-flac": "flac" };
+  return map[mime.toLowerCase()] ?? null;
+}
+async function withSignedUrls(admin: ReturnType<typeof createClient>, record: Record<string, unknown>) {
+  const [image, audio] = await Promise.all([
+    admin.storage.from("caps-spectrograms").createSignedUrl(String(record.spectrogram_path), 1800),
+    admin.storage.from("caps-audio").createSignedUrl(String(record.audio_path), 1800),
+  ]);
+  if (image.error || audio.error) throw new Error("Could not sign private files");
+  return { ...record, spectrogram_url: image.data.signedUrl, audio_url: audio.data.signedUrl };
+}
+async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: FormData) {
+  const participantCode = String(form.get("participant_code") ?? "").trim();
+  const durationMs = Number(form.get("duration_ms") ?? 0);
+  const transcription = String(form.get("phonetic_transcription") ?? "").trim();
+  const language = String(form.get("language") ?? "").trim();
+  const recordedAt = String(form.get("recorded_at") ?? "").trim();
+  const image = form.get("spectrogram");
+  const audio = form.get("audio");
+
+  if (!/^[A-Za-z0-9_-]{2,80}$/.test(participantCode)) throw new Error("Invalid participant code");
+  if (durationMs !== 1500) throw new Error("CAPS currently accepts captures of exactly 1500 ms");
+  if (!(image instanceof File) || !(audio instanceof File)) throw new Error("Both paired files are required");
+  if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
+  const audioMime = audio.type.split(";")[0].trim().toLowerCase();
+  const audioExt = extension(audioMime, "audio");
+  if (!audioExt) throw new Error("Unsupported audio format");
+  if (image.size < 1 || image.size > 8 * 1024 * 1024) throw new Error("Spectrogram must be 8 MB or smaller");
+  if (audio.size < 1 || audio.size > 5 * 1024 * 1024) throw new Error("Audio must be 5 MB or smaller");
+  if (transcription.length > 500 || language.length > 80) throw new Error("Metadata exceeds the allowed length");
+  if (recordedAt && !/^\d{4}-\d{2}-\d{2}$/.test(recordedAt)) throw new Error("Invalid recording date");
+
+  const requestedId = String(form.get("capture_id") ?? "").trim();
+  const id = requestedId || crypto.randomUUID();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error("Invalid capture identifier");
+  }
+  const { data: existing, error: existingError } = await admin.from("caps_records").select("id").eq("id", id).maybeSingle();
+  if (existingError) throw existingError;
+  if (existing) return { id, duplicate: true };
+
+  const imagePath = id + "/spectrogram.png";
+  const audioPath = id + "/original." + audioExt;
+  const imageUpload = await admin.storage.from("caps-spectrograms").upload(imagePath, await image.arrayBuffer(), { contentType: "image/png", upsert: false });
+  if (imageUpload.error) throw imageUpload.error;
+  const audioUpload = await admin.storage.from("caps-audio").upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
+  if (audioUpload.error) {
+    await admin.storage.from("caps-spectrograms").remove([imagePath]);
+    throw audioUpload.error;
+  }
+
+  const title = "Voice sample · " + participantCode + " · " + (recordedAt || new Date().toISOString().slice(0, 10));
+  const { data: record, error } = await admin.from("caps_records").insert({
+    id,
+    title,
+    participant_code: participantCode,
+    capture_source: "school_portal",
+    duration_ms: durationMs,
+    phonetic_transcription: transcription || null,
+    language: language || null,
+    recorded_at: recordedAt || null,
+    audio_mime_type: audioMime,
+    spectrogram_mime_type: "image/png",
+    spectrogram_path: imagePath,
+    audio_path: audioPath,
+  }).select("*").single();
+
+  if (error) {
+    await Promise.all([
+      admin.storage.from("caps-spectrograms").remove([imagePath]),
+      admin.storage.from("caps-audio").remove([audioPath]),
+    ]);
+    throw error;
+  }
+  return record;
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") {
+    if (origin && origin !== allowedOrigin) return new Response("Forbidden", { status: 403 });
+    const headers = new Headers(corsHeaders);
+    if (origin === allowedOrigin) headers.set("Access-Control-Allow-Origin", allowedOrigin);
+    return new Response("ok", { headers });
+  }
+  if (req.method !== "POST") return json({ error: "Método no permitido." }, 405, origin);
+  if (origin && origin !== allowedOrigin) return json({ error: "Origen no permitido." }, 403, origin);
+
+  try {
+    const contentType = req.headers.get("Content-Type") ?? "";
+
+    // Server-to-server intake only. This credential must never be placed in browser code.
+    if (contentType.includes("multipart/form-data")) {
+      const expectedKey = Deno.env.get("CAPS_INGEST_KEY");
+      if (!expectedKey) return json({ error: "La recepción automática aún no está habilitada." }, 503, origin);
+      const suppliedKey = req.headers.get("x-caps-ingest-key") ?? "";
+      if (!suppliedKey || !sameSecret(expectedKey, suppliedKey)) return json({ error: "Fuente de recepción no autorizada." }, 401, origin);
+      const form = await req.formData();
+      const admin = getAdmin();
+      const record = await saveIncomingSample(admin, form);
+      return json({ ok: true, id: record.id }, 201, origin);
+    }
+
+    const secret = Deno.env.get("CAPS_ACCESS_KEY");
+    if (!secret) return json({ error: "La autenticación de CAPS no está configurada." }, 503, origin);
+    const body = await req.json();
+    const action = typeof body.action === "string" ? body.action : "";
+
+    if (action === "login") {
+      const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown").slice(0, 100);
+      const admin = getAdmin();
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret + ":" + ip));
+      const ipHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      const { data: allowed, error } = await admin.rpc("caps_check_login_rate_limit", { p_ip_hash: ipHash });
+      if (error) {
+        console.error("Rate limit check failed", error.message);
+        return json({ error: "No se pudo validar el acceso. Inténtalo más tarde." }, 503, origin);
+      }
+      if (allowed !== true) return json({ error: "Demasiados intentos. Espera 15 minutos." }, 429, origin);
+      const supplied = typeof body.password === "string" ? body.password : "";
+      if (!supplied || supplied.length > 512 || !sameSecret(secret, supplied)) return json({ error: "Clave incorrecta." }, 401, origin);
+      return json({ ok: true, token: await issueToken(secret), expiresIn: 1800 }, 200, origin);
+    }
+
+    const authorization = req.headers.get("Authorization") ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!(await validToken(secret, token))) return json({ error: "Sesión inválida o vencida. Ingresa nuevamente." }, 401, origin);
+    if (action === "verify") return json({ ok: true, authenticated: true }, 200, origin);
+    if (action === "list") {
+      const admin = getAdmin();
+      const { data, error } = await admin.from("caps_records").select("*").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      const records = await Promise.all((data ?? []).map((record: Record<string, unknown>) => withSignedUrls(admin, record)));
+      return json({ ok: true, records }, 200, origin);
+    }
+    return json({ error: "Acción no reconocida." }, 400, origin);
+  } catch (error) {
+    console.error("CAPS gateway error:", error instanceof Error ? error.message : "unknown");
+    return json({ error: "No se pudo completar la operación. Revisa los datos e inténtalo nuevamente." }, 500, origin);
+  }
+});
