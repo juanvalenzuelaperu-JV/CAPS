@@ -76,6 +76,63 @@ main{padding:38px 0 80px}
 footer{border-top:1px solid var(--line);padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 footer strong{color:var(--gold);letter-spacing:1.5px}
 @media(max-width:680px){nav{height:66px}.hero{padding:48px 0 35px}.section-top{align-items:start;flex-direction:column}.lock-shell{padding:18px}.records{grid-template-columns:1fr}.record-image{height:190px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:19px}.stat span{font-size:8px}.toolbar{align-items:flex-start}.toolbar-actions{width:100%}.toolbar-actions button{flex:1}}
+
+/* Official IPA model bank */
+.vault-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.vault-tab{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);padding:10px 16px;border-radius:7px;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:.7px}
+.vault-tab.active{background:rgba(217,182,107,.16);border-color:var(--gold);color:var(--gold)}
+.vault-tab-panel{display:none}.vault-tab-panel.active{display:block}
+.model-bank-head{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:18px}
+.model-bank-head h3{font-size:17px}.model-bank-head p{font-size:11px;color:var(--muted);margin-top:3px}
+.model-groups{display:grid;gap:18px}
+.model-group{border:1px solid var(--line);background:rgba(4,13,24,.25);border-radius:9px;padding:16px}
+.model-group h4{font-size:12px;color:var(--gold);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:12px}
+.model-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.model-folder{display:flex;align-items:center;gap:11px;text-align:left;width:100%;border:1px solid var(--line);border-radius:8px;background:#0a1929;color:var(--white);padding:12px;cursor:pointer;min-width:0}
+.model-folder:hover{border-color:var(--gold);background:#10233a}
+.model-folder-icon{font-size:26px;color:var(--gold);line-height:1}
+.model-folder-copy{min-width:0}.model-folder-copy strong{display:block;font-size:12px;overflow-wrap:anywhere}.model-folder-copy small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.model-empty{padding:32px 18px;border:1px dashed var(--line);border-radius:8px;text-align:center;color:var(--muted);font-size:12px}
+.capture-shell{margin-top:20px;border:1px solid rgba(217,182,107,.35);border-radius:10px;background:rgba(4,13,24,.38);overflow:hidden}
+.capture-shell[hidden]{display:none}
+.capture-shell-head{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.capture-shell-head strong{font-size:12px;color:var(--gold);letter-spacing:1px}
+.capture-shell-head span{font-size:10px;color:var(--muted)}
+.capture-frame{display:block;width:100%;height:390px;border:0;background:#050d17}
+.capture-controls{padding:16px;display:grid;gap:12px}
+.capture-countdown{display:none;text-align:center;color:var(--gold);font-size:38px;font-weight:900;line-height:1.1}
+.capture-status{min-height:20px;color:var(--muted);font-size:11px;text-align:center}
+.capture-preview{display:none;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.capture-preview audio{width:min(420px,100%);height:36px}
+.capture-preview-actions{display:flex;gap:7px;flex-wrap:wrap}
+.capture-preview-actions .btn{padding:10px 13px}
+.model-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(7px)}
+.model-modal.open{display:flex}
+.model-modal-card{width:min(760px,100%);max-height:min(90vh,900px);overflow:auto;background:#102239;border:1px solid rgba(217,182,107,.55);border-radius:13px;box-shadow:0 24px 90px rgba(0,0,0,.55);padding:22px}
+.model-modal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.model-modal-top h3{font-size:18px;color:var(--white)}.model-modal-top p{font-size:11px;color:var(--muted);margin-top:4px}
+.model-modal-close{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--white);border-radius:6px;padding:6px 10px;cursor:pointer}
+.model-field{margin:15px 0}.model-field label{display:block;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.model-field input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:6px;background:#091523;color:var(--white);outline:none}
+.model-category-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.model-category{border:1px solid var(--line);border-radius:7px;padding:11px 8px;background:rgba(255,255,255,.04);color:var(--muted);font-size:10px;font-weight:800;cursor:pointer}
+.model-category.active{border-color:var(--gold);background:rgba(217,182,107,.17);color:var(--gold)}
+.model-phoneme-groups{display:grid;gap:13px}
+.model-phoneme-group strong{display:block;color:#c5d3e2;font-size:10px;margin-bottom:7px;letter-spacing:.7px;text-transform:uppercase}
+.model-phoneme-grid{display:flex;gap:7px;flex-wrap:wrap}
+.model-phoneme{min-width:48px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#091827;color:var(--white);font-size:17px;cursor:pointer}
+.model-phoneme.active{border-color:var(--gold);background:rgba(217,182,107,.2);color:#f5d58d;box-shadow:inset 0 0 0 1px rgba(217,182,107,.25)}
+.model-selected{padding:10px 12px;border-radius:6px;background:rgba(103,214,229,.07);border:1px solid rgba(103,214,229,.22);font-size:12px;color:var(--cyan)}
+.model-file-list{display:grid;gap:7px;padding:12px;border:1px solid var(--line);border-radius:7px;background:rgba(0,0,0,.12);font-size:11px;color:#d4deea}
+.model-file-list span{display:flex;gap:8px;align-items:center}
+.model-modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:20px}
+.model-detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}
+.model-detail-layout img{width:100%;max-height:300px;object-fit:contain;background:#050d17;border:1px solid var(--line);border-radius:7px}
+.model-detail-layout audio{width:100%;margin:10px 0}
+.model-properties{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;font-size:11px;overflow-wrap:anywhere}
+.model-properties dt{color:var(--muted)}.model-properties dd{color:var(--white);margin:0}
+@media(max-width:650px){.model-modal-card{padding:16px}.model-category-row{grid-template-columns:1fr}.capture-frame{height:300px}.model-detail-layout{grid-template-columns:1fr}.model-properties{grid-template-columns:110px 1fr}.model-bank-head .btn{width:100%}}
+
 </style>
 </head>
 <body>
@@ -91,7 +148,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
   <div class="eyebrow">Center for Applied Phonetics</div>
   <h1>Voice evidence, <span>carefully preserved.</span></h1>
   <p>CAPS is the secure repository for acoustic research samples. Each record keeps an original voice recording paired with its corresponding spectrogram image and research metadata.</p>
-  <div class="hero-note">This website does not access the microphone and does not accept manual file uploads. New paired samples are deposited only by an authorized research source through a protected server connection.</div>
+  <div class="hero-note">Student research samples continue to arrive through the authorized school connection. Official British English IPA models are recorded and stored separately inside CAPS.</div>
 </div></section>
 
 <main class="wrap">
@@ -116,6 +173,11 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
         <div class="toolbar-title"><strong>Stored research samples</strong><small>Trusted device · access remembered for 30 days</small></div>
         <div class="toolbar-actions"><button class="btn btn-quiet" id="refreshButton" type="button">REFRESH</button><button class="btn btn-quiet" id="logoutButton" type="button">CLOSE SESSION</button></div>
       </div>
+      <div class="vault-tabs" role="tablist" aria-label="CAPS collections">
+        <button class="vault-tab active" id="samplesTab" type="button" role="tab" aria-selected="true">MUESTRAS DE ALUMNOS</button>
+        <button class="vault-tab" id="modelsTab" type="button" role="tab" aria-selected="false">BANCO DE MODELOS</button>
+      </div>
+      <section id="samplesView" class="vault-tab-panel active">
       <div class="stats">
         <div class="stat"><strong id="sampleCount">0</strong><span>Paired samples</span></div>
         <div class="stat"><strong id="audioCount">0</strong><span>Audio files</span></div>
@@ -124,8 +186,66 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
       <div class="search"><input id="recordSearch" type="search" placeholder="Search by title, participant code, language or transcription..." aria-label="Search research samples"></div>
       <div class="records" id="vaultRecords"><div class="empty">Loading research samples...</div></div>
       <div class="message" id="workspaceMessage" role="status" aria-live="polite"></div>
+      </section>
+      <section id="modelsView" class="vault-tab-panel">
+        <div class="model-bank-head">
+          <div><h3>Banco de modelos · British English IPA</h3><p>Biblioteca oficial de audio y espectrogramas de referencia, independiente de las muestras de alumnos.</p></div>
+          <button class="btn btn-gold" id="newModelCaptureButton" type="button">NUEVA CAPTURA OFICIAL</button>
+        </div>
+        <div id="modelFolders" class="model-groups"><div class="model-empty">Loading official models...</div></div>
+        <section id="modelCaptureShell" class="capture-shell" hidden>
+          <div class="capture-shell-head"><strong>CAPTURA SINCRONIZADA · MODELO OFICIAL</strong><button class="model-modal-close" id="closeModelCapture" type="button">Cerrar captura</button></div>
+          <iframe id="modelSpectrogramFrame" class="capture-frame" title="Laboratorio de espectrograma para modelos oficiales" src="https://juanvalenzuelaperu-jv.github.io/escueladeinglesyfoneticaclinica/spectrogram/" allow="microphone"></iframe>
+          <div class="capture-controls">
+            <div id="modelCountdown" class="capture-countdown" aria-live="assertive">3</div>
+            <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.5 s</button>
+            <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">La grabación y el espectrograma se prepararán juntos. No se enviará nada hasta guardar el modelo.</div>
+            <div id="modelCapturePreview" class="capture-preview">
+              <audio id="modelPreviewAudio" controls preload="metadata"></audio>
+              <div class="capture-preview-actions">
+                <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
+                <button class="btn btn-quiet" id="modelCancelCapture" type="button">CANCELAR</button>
+                <button class="btn btn-gold" id="modelSaveOpenButton" type="button">GUARDAR MODELO</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
     </div>
   </section>
+
+<div class="model-modal" id="saveModelModal" role="dialog" aria-modal="true" aria-labelledby="saveModelTitle">
+  <div class="model-modal-card">
+    <div class="model-modal-top"><div><h3 id="saveModelTitle">Crear modelo fonético oficial</h3><p>Seleccione la categoría y el fonema del inventario IPA británico de referencia.</p></div><button class="model-modal-close" data-close-modal="saveModelModal" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="model-field"><label>Categoría</label><div class="model-category-row">
+      <button class="model-category" data-model-category="vocales" type="button">VOCALES</button>
+      <button class="model-category" data-model-category="diptongos" type="button">DIPTONGOS</button>
+      <button class="model-category" data-model-category="consonantes" type="button">CONSONANTES</button>
+    </div></div>
+    <div class="model-field"><label>Fonemas IPA británicos</label><div id="modelPhonemeChoices" class="model-phoneme-groups"><div class="model-empty">Seleccione una categoría.</div></div></div>
+    <div class="model-field"><div id="selectedModelPhoneme" class="model-selected">Todavía no ha seleccionado un fonema.</div></div>
+    <div class="model-field"><label for="modelFolderName">Nombre de la carpeta</label><input id="modelFolderName" maxlength="80" autocomplete="off" placeholder="Se genera al seleccionar el fonema"></div>
+    <div class="model-field"><label for="modelResearcherName">Investigador (opcional)</label><input id="modelResearcherName" maxlength="120" autocomplete="name" placeholder="Nombre del investigador"></div>
+    <div class="model-field"><label>Contenido de la carpeta</label><div class="model-file-list"><span>✓ Audio oficial</span><span>✓ Espectrograma PNG</span><span>✓ informacion_modelo.json · fecha, hora, investigador y parámetros</span></div></div>
+    <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="saveModelModal" type="button">CANCELAR</button><button class="btn btn-gold" id="createModelFolderButton" type="button" disabled>CREAR CARPETA Y GUARDAR</button></div>
+    <div class="message" id="saveModelMessage" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<div class="model-modal" id="modelDetailModal" role="dialog" aria-modal="true" aria-labelledby="modelDetailTitle">
+  <div class="model-modal-card">
+    <div class="model-modal-top"><div><h3 id="modelDetailTitle">Carpeta del modelo</h3><p id="modelDetailSubtitle"></p></div><button class="model-modal-close" data-close-modal="modelDetailModal" type="button" aria-label="Cerrar">✕</button></div>
+    <div id="modelDetailContent"></div>
+    <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="modelDetailModal" type="button">CERRAR</button></div>
+  </div>
+</div>
+<div class="model-modal" id="modelSavedModal" role="dialog" aria-modal="true" aria-labelledby="modelSavedTitle">
+  <div class="model-modal-card" style="max-width:480px">
+    <div class="model-modal-top"><div><h3 id="modelSavedTitle">✓ Modelo guardado</h3><p>La carpeta y sus archivos se almacenaron en CAPS Research.</p></div><button class="model-modal-close" data-close-modal="modelSavedModal" type="button">✕</button></div>
+    <div class="model-selected" id="modelSavedPath"></div>
+    <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="modelSavedModal" type="button">ACEPTAR</button><button class="btn btn-gold" id="openSavedModelButton" type="button">ABRIR CARPETA</button></div>
+  </div>
+</div>
+
 </main>
 
 <footer><div class="wrap"><strong>CAPS · CENTER FOR APPLIED PHONETICS</strong><p>Private acoustic research repository · © <span id="year"></span> CAPS</p></div></footer>
@@ -253,6 +373,7 @@ async function openWorkspace(token) {
   loginPanel.classList.add("hidden");
   workspace.classList.remove("hidden");
   await loadRecords();
+  await loadModels();
 }
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -272,6 +393,397 @@ loginForm.addEventListener("submit", async event => {
 document.getElementById("refreshButton").addEventListener("click", loadRecords);
 document.getElementById("logoutButton").addEventListener("click", () => lockVault("The research vault is locked."));
 document.getElementById("recordSearch").addEventListener("input", renderRecords);
+
+/* ============================================================
+   CAPS OFFICIAL MODEL BANK · BRITISH ENGLISH IPA
+   ============================================================ */
+const BRITISH_IPA = {
+  vocales: [
+    { group:"Vocales cortas", items:["ɪ","e","æ","ʌ","ɒ","ʊ","ə"] },
+    { group:"Vocales largas", items:["iː","ɑː","ɔː","uː","ɜː"] }
+  ],
+  diptongos: [
+    { group:"Diptongos de cierre", items:["eɪ","aɪ","ɔɪ","əʊ","aʊ"] },
+    { group:"Diptongos centrantes (RP tradicional)", items:["ɪə","eə","ʊə"] }
+  ],
+  consonantes: [
+    { group:"Oclusivas", items:["p","b","t","d","k","ɡ"] },
+    { group:"Fricativas", items:["f","v","θ","ð","s","z","ʃ","ʒ","h"] },
+    { group:"Africadas", items:["tʃ","dʒ"] },
+    { group:"Nasales", items:["m","n","ŋ"] },
+    { group:"Aproximantes", items:["l","r","j","w"] }
+  ]
+};
+const MODEL_CATEGORY_LABELS = { vocales:"Vocales", diptongos:"Diptongos", consonantes:"Consonantes" };
+const MODEL_CATEGORY_PREFIX = { vocales:"VOWEL", diptongos:"DIPHTHONG", consonantes:"CONSONANT" };
+let allModels = [];
+let selectedModelCategory = "";
+let selectedModelPhoneme = "";
+let pendingModelCapture = null;
+let pendingSavedModel = null;
+let modelPreviewUrl = null;
+let modelCaptureBusy = false;
+const modelFoldersNode = document.getElementById("modelFolders");
+const modelFrame = document.getElementById("modelSpectrogramFrame");
+const modelCaptureShell = document.getElementById("modelCaptureShell");
+const modelCaptureStatus = document.getElementById("modelCaptureStatus");
+const modelCountdown = document.getElementById("modelCountdown");
+const modelCapturePreview = document.getElementById("modelCapturePreview");
+const modelPreviewAudio = document.getElementById("modelPreviewAudio");
+
+function openModelModal(id) { document.getElementById(id)?.classList.add("open"); }
+function closeModelModal(id) { document.getElementById(id)?.classList.remove("open"); }
+document.querySelectorAll("[data-close-modal]").forEach(button => button.addEventListener("click", () => closeModelModal(button.dataset.closeModal)));
+document.querySelectorAll(".model-modal").forEach(modal => modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("open"); }));
+
+function setVaultTab(tab) {
+  const models = tab === "models";
+  document.getElementById("samplesTab").classList.toggle("active", !models);
+  document.getElementById("modelsTab").classList.toggle("active", models);
+  document.getElementById("samplesTab").setAttribute("aria-selected", String(!models));
+  document.getElementById("modelsTab").setAttribute("aria-selected", String(models));
+  document.getElementById("samplesView").classList.toggle("active", !models);
+  document.getElementById("modelsView").classList.toggle("active", models);
+  if (models) loadModels();
+}
+document.getElementById("samplesTab").addEventListener("click", () => setVaultTab("samples"));
+document.getElementById("modelsTab").addEventListener("click", () => setVaultTab("models"));
+
+async function loadModels() {
+  if (!sessionToken) return;
+  modelFoldersNode.innerHTML = '<div class="model-empty">Cargando modelos oficiales...</div>';
+  try {
+    const result = await capsRequest("list_models");
+    allModels = Array.isArray(result.models) ? result.models : [];
+    renderModelFolders();
+  } catch (error) {
+    modelFoldersNode.textContent = error.message || "No se pudieron cargar los modelos.";
+  }
+}
+function renderModelFolders() {
+  modelFoldersNode.replaceChildren();
+  const categories = ["vocales","diptongos","consonantes"];
+  categories.forEach(category => {
+    const group = document.createElement("section");
+    group.className = "model-group";
+    const heading = document.createElement("h4");
+    heading.textContent = MODEL_CATEGORY_LABELS[category];
+    group.appendChild(heading);
+    const folders = document.createElement("div");
+    folders.className = "model-folders";
+    const entries = allModels.filter(model => model.category === category);
+    if (!entries.length) {
+      const empty = document.createElement("div");
+      empty.className = "model-empty";
+      empty.textContent = "Todavía no hay carpetas en esta categoría.";
+      folders.appendChild(empty);
+    } else {
+      entries.forEach(model => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "model-folder";
+        const icon = document.createElement("span");
+        icon.className = "model-folder-icon";
+        icon.textContent = "📁";
+        const copy = document.createElement("span");
+        copy.className = "model-folder-copy";
+        const name = document.createElement("strong");
+        name.textContent = model.folder_name;
+        const meta = document.createElement("small");
+        meta.textContent = "/" + model.phoneme + "/ · " + new Date(model.created_at).toLocaleDateString("es-PE");
+        copy.append(name,meta);
+        button.append(icon,copy);
+        button.addEventListener("click", () => showModelDetails(model));
+        folders.appendChild(button);
+      });
+    }
+    group.append(heading,folders);
+    modelFoldersNode.appendChild(group);
+  });
+  if (!allModels.length) {
+    const note = document.createElement("div");
+    note.className = "model-empty";
+    note.textContent = "La biblioteca está vacía. Inicie una captura oficial para crear la primera carpeta de referencia.";
+    modelFoldersNode.prepend(note);
+  }
+}
+function showModelDetails(model) {
+  document.getElementById("modelDetailTitle").textContent = model.folder_name;
+  document.getElementById("modelDetailSubtitle").textContent = MODEL_CATEGORY_LABELS[model.category] + " · /" + model.phoneme + "/";
+  const root = document.getElementById("modelDetailContent");
+  root.replaceChildren();
+  const layout = document.createElement("div");
+  layout.className = "model-detail-layout";
+  const files = document.createElement("div");
+  const audio = document.createElement("audio");
+  audio.controls = true; audio.preload = "none"; audio.src = model.audio_url;
+  const audioTitle = document.createElement("p"); audioTitle.textContent = "Audio oficial";
+  audioTitle.style.cssText = "font-size:11px;color:var(--muted);margin:5px 0";
+  const image = document.createElement("img");
+  image.src = model.spectrogram_url; image.alt = "Espectrograma oficial de /" + model.phoneme + "/";
+  const imageTitle = document.createElement("p"); imageTitle.textContent = "Espectrograma";
+  imageTitle.style.cssText = "font-size:11px;color:var(--muted);margin:5px 0";
+  const metadataLink = document.createElement("a");
+  metadataLink.href = model.metadata_url; metadataLink.target = "_blank"; metadataLink.rel = "noopener noreferrer";
+  metadataLink.textContent = "Abrir ficha de información JSON";
+  metadataLink.style.cssText = "display:inline-block;margin-top:10px;color:var(--cyan);font-size:11px;text-decoration:underline";
+  files.append(audioTitle,audio,imageTitle,image,metadataLink);
+  const props = document.createElement("dl");
+  props.className = "model-properties";
+  const values = [
+    ["Fonema IPA","/"+model.phoneme+"/"],
+    ["Categoría",MODEL_CATEGORY_LABELS[model.category]],
+    ["Carpeta",model.folder_path],
+    ["Creación",new Date(model.created_at).toLocaleString("es-PE")],
+    ["Grabación",new Date(model.captured_at).toLocaleString("es-PE")],
+    ["Investigador",model.researcher_name || "No especificado"],
+    ["Duración",(Number(model.duration_ms)/1000).toFixed(1)+" s"],
+    ["Formato de audio",model.audio_mime_type],
+    ["Estado","Modelo oficial CAPS"],
+    ["Identificador",model.id]
+  ];
+  values.forEach(([key,value]) => {
+    const dt=document.createElement("dt"); dt.textContent=key;
+    const dd=document.createElement("dd"); dd.textContent=value;
+    props.append(dt,dd);
+  });
+  layout.append(files,props);
+  root.appendChild(layout);
+  openModelModal("modelDetailModal");
+}
+document.getElementById("newModelCaptureButton").addEventListener("click", () => {
+  modelCaptureShell.hidden = false;
+  modelCaptureShell.scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("closeModelCapture").addEventListener("click", () => {
+  if (modelCaptureBusy) return;
+  modelCaptureShell.hidden = true;
+});
+function setModelCaptureStatus(value,error=false) {
+  modelCaptureStatus.textContent=value;
+  modelCaptureStatus.style.color=error?"#ff9b9b":"var(--muted)";
+}
+function clearModelPreview() {
+  modelPreviewAudio.pause();
+  modelPreviewAudio.removeAttribute("src");
+  modelPreviewAudio.load();
+  if(modelPreviewUrl) URL.revokeObjectURL(modelPreviewUrl);
+  modelPreviewUrl=null;
+}
+function setModelCaptureBusy(value) {
+  modelCaptureBusy=value;
+  const button=document.getElementById("captureOfficialButton");
+  button.disabled=value;
+  button.textContent=value?"PREPARANDO CAPTURA…":"CAPTURAR MODELO · 1.5 s";
+}
+function clearOfficialSpectrogram(spec) {
+  const view=spec?.analyserView, gl=view?.gl;
+  if(!gl || !view.texture || !view.freqByteData?.length) throw new Error("El espectrograma no está listo para la captura.");
+  const zeros=new Uint8Array(view.freqByteData.length*view.TEXTURE_HEIGHT);
+  gl.bindTexture(gl.TEXTURE_2D,view.texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.ALPHA,view.freqByteData.length,view.TEXTURE_HEIGHT,0,gl.ALPHA,gl.UNSIGNED_BYTE,zeros);
+  view.yoffset=0;
+}
+function officialSpectrogramBlob(frame) {
+  const source=frame.contentDocument?.getElementById("spectrogram");
+  if(!source?.width || !source?.height) return Promise.reject(new Error("El espectrograma todavía no está listo."));
+  const scale=Math.min(1,1280/source.width);
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(source.width*scale));
+  canvas.height=Math.max(1,Math.round(source.height*scale));
+  const ctx=canvas.getContext("2d");
+  if(!ctx) return Promise.reject(new Error("No se pudo preparar la imagen PNG."));
+  try { ctx.drawImage(source,0,0,canvas.width,canvas.height); }
+  catch { return Promise.reject(new Error("No se pudo leer el espectrograma del laboratorio."));
+  }
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("No se pudo generar el PNG.")),"image/png"));
+}
+async function waitForOfficialSpectrogram() {
+  const start=Date.now();
+  while(Date.now()-start<15000) {
+    try {
+      const spec=modelFrame.contentWindow?.schoolSpectrogram;
+      if(spec?.player && spec?.analyserView) return spec;
+    } catch {}
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  throw new Error("El laboratorio de espectrograma todavía se está iniciando. Espera unos segundos e inténtalo otra vez.");
+}
+async function captureOfficialModel() {
+  if(modelCaptureBusy) return;
+  setModelCaptureBusy(true);
+  modelCapturePreview.style.display="none";
+  pendingModelCapture=null;
+  clearModelPreview();
+  let spec=null,stream=null,recorder=null;
+  try {
+    if(!modelFrame.contentWindow || modelFrame.contentWindow.isIOS) throw new Error("La captura de micrófono no está disponible en este dispositivo.");
+    spec=await waitForOfficialSpectrogram();
+    if(spec.player.stream) spec.player.stream.getTracks().forEach(track=>track.stop());
+    if(spec.player.input){try{spec.player.input.disconnect();}catch{} spec.player.input=null;}
+    spec.player.stream=null;
+    spec.stopRender();
+    stream=await spec.live();
+    if(!stream?.getAudioTracks().length) throw new Error("No se pudo activar el micrófono. Revisa los permisos del navegador.");
+    clearOfficialSpectrogram(spec);
+    const candidates=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+    const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
+    const chunks=[];
+    const audioReady=new Promise((resolve,reject)=>{
+      recorder.addEventListener("dataavailable",event=>{if(event.data?.size)chunks.push(event.data);});
+      recorder.addEventListener("error",()=>reject(new Error("La grabación de audio tuvo un problema.")),{once:true});
+      recorder.addEventListener("stop",()=>{
+        const blob=new Blob(chunks,{type:recorder.mimeType||mimeType||"audio/webm"});
+        blob.size?resolve(blob):reject(new Error("El navegador no generó el archivo de audio."));
+      },{once:true});
+    });
+    modelCountdown.style.display="block";
+    for(let n=3;n>=1;n--){
+      modelCountdown.textContent=String(n);
+      setModelCaptureStatus("Prepárate… la captura oficial comenzará al terminar la cuenta regresiva.");
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    modelCountdown.textContent="¡YA!";
+    setModelCaptureStatus("Grabando audio y generando el espectrograma oficial…");
+    recorder.start();
+    spec.startRender();
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    spec.stopRender();
+    const imageReady=officialSpectrogramBlob(modelFrame);
+    recorder.stop();
+    const [audioBlob,imageBlob]=await Promise.all([audioReady,imageReady]);
+    pendingModelCapture={audioBlob,imageBlob,durationMs:1500,capturedAt:new Date().toISOString()};
+    modelPreviewUrl=URL.createObjectURL(audioBlob);
+    modelPreviewAudio.src=modelPreviewUrl;
+    modelCapturePreview.style.display="flex";
+    setModelCaptureStatus("Captura lista. Escucha el audio y decide si deseas repetirla, cancelarla o guardar el modelo.");
+  } catch(error) {
+    pendingModelCapture=null;
+    setModelCaptureStatus(error?.message||"No se pudo completar la captura.",true);
+  } finally {
+    modelCountdown.style.display="none";
+    if(spec) spec.stopRender();
+    if(recorder&&recorder.state!=="inactive"){try{recorder.stop();}catch{}}
+    if(spec?.player?.input){try{spec.player.input.disconnect();}catch{} spec.player.input=null;}
+    if(stream) stream.getTracks().forEach(track=>track.stop());
+    if(spec?.player){spec.player.stream=null;if(spec.player.filterGain)spec.player.filterGain.gain.value=1;}
+    setModelCaptureBusy(false);
+  }
+}
+document.getElementById("captureOfficialButton").addEventListener("click",captureOfficialModel);
+document.getElementById("modelTryAgain").addEventListener("click",()=>{
+  if(modelCaptureBusy)return;
+  pendingModelCapture=null;clearModelPreview();modelCapturePreview.style.display="none";
+  setModelCaptureStatus("Nuevo intento: prepárate para la cuenta regresiva.");
+  captureOfficialModel();
+});
+document.getElementById("modelCancelCapture").addEventListener("click",()=>{
+  if(modelCaptureBusy)return;
+  pendingModelCapture=null;clearModelPreview();modelCapturePreview.style.display="none";
+  setModelCaptureStatus("Captura cancelada. No se ha guardado ningún archivo.");
+});
+document.getElementById("modelSaveOpenButton").addEventListener("click",()=>{
+  if(!pendingModelCapture)return;
+  selectedModelCategory="";selectedModelPhoneme="";
+  document.querySelectorAll("[data-model-category]").forEach(button=>button.classList.remove("active"));
+  document.getElementById("modelPhonemeChoices").innerHTML='<div class="model-empty">Seleccione una categoría.</div>';
+  document.getElementById("selectedModelPhoneme").textContent="Todavía no ha seleccionado un fonema.";
+  document.getElementById("modelFolderName").value="";
+  document.getElementById("modelResearcherName").value="";
+  document.getElementById("createModelFolderButton").disabled=true;
+  message(document.getElementById("saveModelMessage"),"");
+  openModelModal("saveModelModal");
+});
+function renderPhonemeChoices(category) {
+  const root=document.getElementById("modelPhonemeChoices");
+  root.replaceChildren();
+  BRITISH_IPA[category].forEach(group=>{
+    const section=document.createElement("div");section.className="model-phoneme-group";
+    const title=document.createElement("strong");title.textContent=group.group;
+    const grid=document.createElement("div");grid.className="model-phoneme-grid";
+    group.items.forEach(phoneme=>{
+      const button=document.createElement("button");
+      button.type="button";button.className="model-phoneme";button.textContent="/"+phoneme+"/";
+      button.addEventListener("click",()=>{
+        selectedModelPhoneme=phoneme;
+        root.querySelectorAll(".model-phoneme").forEach(item=>item.classList.toggle("active",item===button));
+        document.getElementById("selectedModelPhoneme").textContent="Fonema seleccionado: /"+phoneme+"/";
+        const safeName=phoneme.replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_|_$/g,"");
+        document.getElementById("modelFolderName").value=MODEL_CATEGORY_PREFIX[category]+"_"+safeName;
+        document.getElementById("createModelFolderButton").disabled=false;
+      });
+      grid.appendChild(button);
+    });
+    section.append(title,grid);root.appendChild(section);
+  });
+}
+document.querySelectorAll("[data-model-category]").forEach(button=>button.addEventListener("click",()=>{
+  selectedModelCategory=button.dataset.modelCategory;
+  selectedModelPhoneme="";
+  document.querySelectorAll("[data-model-category]").forEach(item=>item.classList.toggle("active",item===button));
+  document.getElementById("selectedModelPhoneme").textContent="Seleccione un fonema de "+MODEL_CATEGORY_LABELS[selectedModelCategory]+".";
+  document.getElementById("modelFolderName").value="";
+  document.getElementById("createModelFolderButton").disabled=true;
+  renderPhonemeChoices(selectedModelCategory);
+}));
+async function capsMultipartRequest(form) {
+  const response=await fetch(CAPS_GATEWAY,{
+    method:"POST",
+    headers:{apikey:CAPS_PUBLIC_KEY,Authorization:"Bearer "+sessionToken,"x-caps-model-upload":"1"},
+    body:form,cache:"no-store",credentials:"omit"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(result.error||"No se pudo guardar el modelo en CAPS.");
+  return result;
+}
+document.getElementById("createModelFolderButton").addEventListener("click",async()=>{
+  const button=document.getElementById("createModelFolderButton");
+  const folderName=document.getElementById("modelFolderName").value.trim();
+  if(!pendingModelCapture||!selectedModelCategory||!selectedModelPhoneme||!folderName)return;
+  const duplicate=allModels.find(model=>model.category===selectedModelCategory&&model.phoneme===selectedModelPhoneme);
+  if(duplicate){
+    closeModelModal("saveModelModal");
+    if(confirm("Ya existe una carpeta para /"+selectedModelPhoneme+"/. ¿Deseas abrir el modelo existente?")){
+      showModelDetails(duplicate);
+    }
+    return;
+  }
+  button.disabled=true;button.textContent="GUARDANDO…";
+  message(document.getElementById("saveModelMessage"),"Creando la carpeta privada y guardando los tres archivos…");
+  try{
+    const form=new FormData();
+    form.append("category",selectedModelCategory);
+    form.append("phoneme",selectedModelPhoneme);
+    form.append("folder_name",folderName);
+    form.append("researcher_name",document.getElementById("modelResearcherName").value.trim());
+    form.append("duration_ms",String(pendingModelCapture.durationMs));
+    form.append("captured_at",pendingModelCapture.capturedAt);
+    const audioExt=(pendingModelCapture.audioBlob.type.split(";")[0].split("/")[1]||"webm").replace("x-","");
+    form.append("audio",pendingModelCapture.audioBlob,"audio_oficial."+audioExt);
+    form.append("spectrogram",pendingModelCapture.imageBlob,"espectrograma.png");
+    const result=await capsMultipartRequest(form);
+    if(!result.ok||!result.model)throw new Error("CAPS no confirmó el guardado del modelo.");
+    const saved=result.model;
+    allModels.unshift(saved);renderModelFolders();
+    pendingSavedModel=saved;
+    pendingModelCapture=null;clearModelPreview();modelCapturePreview.style.display="none";
+    closeModelModal("saveModelModal");
+    document.getElementById("modelSavedPath").textContent="CAPS / BANCO DE MODELOS / "+saved.folder_path;
+    openModelModal("modelSavedModal");
+    setModelCaptureStatus("Modelo guardado correctamente en CAPS.");
+  }catch(error){
+    message(document.getElementById("saveModelMessage"),error.message||"Error al guardar el modelo.",true);
+  }finally{
+    button.textContent="CREAR CARPETA Y GUARDAR";
+    button.disabled=!(selectedModelCategory&&selectedModelPhoneme&&document.getElementById("modelFolderName").value.trim());
+  }
+});
+document.getElementById("openSavedModelButton").addEventListener("click",()=>{
+  closeModelModal("modelSavedModal");
+  if(pendingSavedModel)showModelDetails(pendingSavedModel);
+});
+
 document.getElementById("year").textContent = new Date().getFullYear();
 (async () => {
   const rememberedToken = localStorage.getItem(DEVICE_TOKEN_KEY);
