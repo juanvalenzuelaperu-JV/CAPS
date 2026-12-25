@@ -257,7 +257,7 @@ async function loadRecords() {
     document.getElementById("audioCount").textContent = allRecords.length;
     document.getElementById("imageCount").textContent = allRecords.length;
     renderRecords();
-    message(workspaceMessage, "Archive synchronized. Signed file access links expire after five minutes.");
+    message(workspaceMessage, "Archive synchronized. Signed file access links expire after 30 minutes.");
   } catch (error) {
     recordsNode.replaceChildren();
     const empty = document.createElement("div");
