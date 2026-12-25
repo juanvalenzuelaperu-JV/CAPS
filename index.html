@@ -75,6 +75,12 @@ main{padding:38px 0 80px}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:36px 18px;border:1px dashed var(--line);border-radius:8px;font-size:13px}
 footer{border-top:1px solid var(--line);padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 footer strong{color:var(--gold);letter-spacing:1.5px}
+.sample-category-group{grid-column:1/-1;border:1px solid rgba(217,182,107,.22);border-radius:10px;padding:15px;background:rgba(4,13,24,.2)}
+.sample-category-group>h3{font-size:13px;color:var(--gold);letter-spacing:1.4px;margin-bottom:12px}
+.sample-phoneme-folder{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.sample-phoneme-folder>h4{font-size:12px;color:#dce6f1;margin-bottom:10px}
+.sample-folder-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:680px){.sample-folder-records{grid-template-columns:1fr}}
 @media(max-width:680px){nav{height:66px}.hero{padding:48px 0 35px}.section-top{align-items:start;flex-direction:column}.lock-shell{padding:18px}.records{grid-template-columns:1fr}.record-image{height:190px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:19px}.stat span{font-size:8px}.toolbar{align-items:flex-start}.toolbar-actions{width:100%}.toolbar-actions button{flex:1}}
 
 /* Official IPA model bank */
@@ -294,11 +300,68 @@ async function lockVault(note = "") {
 }
 function safeText(value) { return value == null ? "" : String(value); }
 
+function createSampleCard(record) {
+  const article = document.createElement("article");
+  article.className = "record";
+  const imageLink = document.createElement("a");
+  imageLink.href = record.spectrogram_url;
+  imageLink.target = "_blank";
+  imageLink.rel = "noopener noreferrer";
+  imageLink.setAttribute("aria-label", "Open spectrogram image for " + safeText(record.title));
+  const image = document.createElement("img");
+  image.className = "record-image";
+  image.src = record.spectrogram_url;
+  image.alt = "Spectrogram for " + safeText(record.title);
+  image.loading = "lazy";
+  imageLink.appendChild(image);
+  const body = document.createElement("div");
+  body.className = "record-body";
+  const title = document.createElement("h3");
+  title.textContent = safeText(record.title) || "Untitled research sample";
+  body.appendChild(title);
+  const tags = document.createElement("div");
+  tags.className = "meta";
+  [
+    record.phoneme ? "Fonema /" + record.phoneme + "/" : "",
+    record.phoneme_category ? record.phoneme_category.toUpperCase() : "",
+    record.participant_code ? "Participant " + record.participant_code : "",
+    record.duration_ms ? (record.duration_ms / 1000).toFixed(1) + " s" : "",
+    record.capture_source || ""
+  ].filter(Boolean).forEach(value => {
+    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = value; tags.appendChild(tag);
+  });
+  if (tags.childElementCount) body.appendChild(tags);
+  const details = [record.phonetic_transcription, record.language, record.recorded_at, record.captured_at ? new Date(record.captured_at).toLocaleString() : ""].filter(Boolean).join(" · ");
+  if (details) { const p = document.createElement("p"); p.textContent = details; body.appendChild(p); }
+  if (record.notes) { const p = document.createElement("p"); p.textContent = record.notes; body.appendChild(p); }
+  const audio = document.createElement("audio");
+  audio.controls = true; audio.preload = "none"; audio.src = record.audio_url;
+  audio.setAttribute("aria-label", "Original voice recording for " + safeText(record.title));
+  body.appendChild(audio);
+  const links = document.createElement("div"); links.className = "file-actions";
+  const audioDownload = document.createElement("a");
+  audioDownload.href = record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
+  audioDownload.textContent = "Open / download audio";
+  const imageDownload = document.createElement("a");
+  imageDownload.href = record.spectrogram_url; imageDownload.target = "_blank"; imageDownload.rel = "noopener noreferrer";
+  imageDownload.textContent = "Open spectrogram image";
+  links.append(audioDownload, imageDownload);
+  if (record.metadata_url) {
+    const metadataDownload = document.createElement("a");
+    metadataDownload.href = record.metadata_url; metadataDownload.target = "_blank"; metadataDownload.rel = "noopener noreferrer";
+    metadataDownload.textContent = "Open sample metadata JSON";
+    links.appendChild(metadataDownload);
+  }
+  body.appendChild(links);
+  article.append(imageLink, body);
+  return article;
+}
 function renderRecords() {
   const term = document.getElementById("recordSearch").value.trim().toLowerCase();
   const filtered = allRecords.filter(record => [
     record.title, record.participant_code, record.language,
-    record.phonetic_transcription, record.recorded_at, record.notes
+    record.phonetic_transcription, record.recorded_at, record.notes,
+    record.phoneme, record.phoneme_category
   ].some(value => safeText(value).toLowerCase().includes(term)));
   recordsNode.replaceChildren();
   if (!filtered.length) {
@@ -308,46 +371,38 @@ function renderRecords() {
     recordsNode.appendChild(empty);
     return;
   }
+  const categoryLabels = { vocales: "VOCALES", diptongos: "DIPTONGOS", consonantes: "CONSONANTES", legacy: "MUESTRAS SIN CLASIFICAR" };
+  const categoryOrder = ["vocales","diptongos","consonantes","legacy"];
+  const categories = new Map();
   filtered.forEach(record => {
-    const article = document.createElement("article");
-    article.className = "record";
-    const imageLink = document.createElement("a");
-    imageLink.href = record.spectrogram_url;
-    imageLink.target = "_blank";
-    imageLink.rel = "noopener noreferrer";
-    imageLink.setAttribute("aria-label", "Open spectrogram image for " + safeText(record.title));
-    const image = document.createElement("img");
-    image.className = "record-image";
-    image.src = record.spectrogram_url;
-    image.alt = "Spectrogram for " + safeText(record.title);
-    image.loading = "lazy";
-    imageLink.appendChild(image);
-    const body = document.createElement("div");
-    body.className = "record-body";
-    const title = document.createElement("h3");
-    title.textContent = safeText(record.title) || "Untitled research sample";
-    body.appendChild(title);
-    const tags = document.createElement("div");
-    tags.className = "meta";
-    [record.participant_code ? "Participant " + record.participant_code : "", record.duration_ms ? (record.duration_ms / 1000).toFixed(1) + " s" : "", record.capture_source || ""]
-      .filter(Boolean).forEach(value => { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = value; tags.appendChild(tag); });
-    if (tags.childElementCount) body.appendChild(tags);
-    const details = [record.phonetic_transcription, record.language, record.recorded_at].filter(Boolean).join(" · ");
-    if (details) { const p = document.createElement("p"); p.textContent = details; body.appendChild(p); }
-    if (record.notes) { const p = document.createElement("p"); p.textContent = record.notes; body.appendChild(p); }
-    const audio = document.createElement("audio");
-    audio.controls = true; audio.preload = "none"; audio.src = record.audio_url;
-    audio.setAttribute("aria-label", "Original voice recording for " + safeText(record.title));
-    body.appendChild(audio);
-    const links = document.createElement("div"); links.className = "file-actions";
-    const audioDownload = document.createElement("a");
-    audioDownload.href = record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
-    audioDownload.textContent = "Open / download audio";
-    const imageDownload = document.createElement("a");
-    imageDownload.href = record.spectrogram_url; imageDownload.target = "_blank"; imageDownload.rel = "noopener noreferrer";
-    imageDownload.textContent = "Open spectrogram image";
-    links.append(audioDownload, imageDownload); body.appendChild(links);
-    article.append(imageLink, body); recordsNode.appendChild(article);
+    const category = categoryLabels[record.phoneme_category] ? record.phoneme_category : "legacy";
+    if (!categories.has(category)) categories.set(category, new Map());
+    const phoneme = record.phoneme || "Sin fonema";
+    const folders = categories.get(category);
+    if (!folders.has(phoneme)) folders.set(phoneme, []);
+    folders.get(phoneme).push(record);
+  });
+  categoryOrder.forEach(category => {
+    const folders = categories.get(category);
+    if (!folders) return;
+    const section = document.createElement("section");
+    section.className = "sample-category-group";
+    const heading = document.createElement("h3");
+    heading.textContent = categoryLabels[category];
+    section.appendChild(heading);
+    Array.from(folders.entries()).sort((a,b) => a[0].localeCompare(b[0])).forEach(([phoneme, records]) => {
+      const folder = document.createElement("div");
+      folder.className = "sample-phoneme-folder";
+      const folderTitle = document.createElement("h4");
+      folderTitle.textContent = phoneme === "Sin fonema" ? "Sin fonema asignado" : "Fonema /" + phoneme + "/";
+      folder.appendChild(folderTitle);
+      const cards = document.createElement("div");
+      cards.className = "sample-folder-records";
+      records.forEach(record => cards.appendChild(createSampleCard(record)));
+      folder.appendChild(cards);
+      section.appendChild(folder);
+    });
+    recordsNode.appendChild(section);
   });
 }
 async function loadRecords() {
