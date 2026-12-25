@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigin = "https://juanvalenzuelaperu-jv.github.io";
 const corsHeaders = {
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-caps-ingest-key",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-caps-ingest-key, x-caps-model-upload",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
@@ -146,6 +146,88 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   return record;
 }
 
+
+async function withSignedModelUrls(admin: ReturnType<typeof createClient>, model: Record<string, unknown>) {
+  const bucket = admin.storage.from("caps-models");
+  const [audio, image, metadata] = await Promise.all([
+    bucket.createSignedUrl(String(model.audio_path), 1800),
+    bucket.createSignedUrl(String(model.spectrogram_path), 1800),
+    bucket.createSignedUrl(String(model.metadata_path), 1800, { download: "informacion_modelo.json" }),
+  ]);
+  if (audio.error || image.error || metadata.error) throw new Error("Could not sign official model files");
+  return { ...model, audio_url: audio.data.signedUrl, spectrogram_url: image.data.signedUrl, metadata_url: metadata.data.signedUrl };
+}
+async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: FormData) {
+  const category = String(form.get("category") ?? "").trim();
+  const phoneme = String(form.get("phoneme") ?? "").trim();
+  const folderName = String(form.get("folder_name") ?? "").trim();
+  const researcher = String(form.get("researcher_name") ?? "").trim().slice(0, 120);
+  const durationMs = Number(form.get("duration_ms") ?? 0);
+  const capturedAtRaw = String(form.get("captured_at") ?? "").trim();
+  const audio = form.get("audio");
+  const image = form.get("spectrogram");
+  const allowed = {
+    vocales: ["ɪ","e","æ","ʌ","ɒ","ʊ","ə","iː","ɑː","ɔː","uː","ɜː"],
+    diptongos: ["eɪ","aɪ","ɔɪ","əʊ","aʊ","ɪə","eə","ʊə"],
+    consonantes: ["p","b","t","d","k","ɡ","f","v","θ","ð","s","z","ʃ","ʒ","h","tʃ","dʒ","m","n","ŋ","l","r","j","w"]
+  } as Record<string, string[]>;
+  if (!Object.prototype.hasOwnProperty.call(allowed, category) || !allowed[category].includes(phoneme)) {
+    throw new Error("Invalid British English IPA category or phoneme");
+  }
+  if (!/^[\p{L}\p{N}_ -]{1,80}$/u.test(folderName)) throw new Error("Invalid model folder name");
+  if (durationMs !== 1500) throw new Error("Official model captures must be exactly 1500 ms");
+  if (!(audio instanceof File) || !(image instanceof File)) throw new Error("Both audio and spectrogram files are required");
+  if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
+  const audioMime = audio.type.split(";")[0].trim().toLowerCase();
+  const audioExt = extension(audioMime, "audio");
+  if (!audioExt) throw new Error("Unsupported audio format");
+  if (audio.size < 1 || audio.size > 5 * 1024 * 1024) throw new Error("Audio must be 5 MB or smaller");
+  if (image.size < 1 || image.size > 8 * 1024 * 1024) throw new Error("Spectrogram must be 8 MB or smaller");
+  const capturedAt = capturedAtRaw && !Number.isNaN(Date.parse(capturedAtRaw)) ? new Date(capturedAtRaw).toISOString() : new Date().toISOString();
+  const { data: duplicate, error: duplicateError } = await admin.from("caps_models").select("id").eq("category", category).eq("phoneme", phoneme).maybeSingle();
+  if (duplicateError) throw duplicateError;
+  if (duplicate) throw new Error("A model folder already exists for this phoneme. Open the existing folder instead of replacing it.");
+  const id = crypto.randomUUID();
+  const folderPath = category + "/" + folderName;
+  const audioPath = folderPath + "/audio_oficial." + audioExt;
+  const imagePath = folderPath + "/espectrograma.png";
+  const metadataPath = folderPath + "/informacion_modelo.json";
+  const metadata = {
+    model_id: id,
+    category,
+    category_label: ({ vocales: "Vocales", diptongos: "Diptongos", consonantes: "Consonantes" } as Record<string,string>)[category],
+    phoneme,
+    phonetic_system: "British English IPA · RP reference inventory",
+    folder_name: folderName,
+    folder_path: folderPath,
+    researcher_name: researcher || null,
+    captured_at: capturedAt,
+    created_at: new Date().toISOString(),
+    duration_ms: durationMs,
+    audio_file: "audio_oficial." + audioExt,
+    spectrogram_file: "espectrograma.png",
+  };
+  const bucket = admin.storage.from("caps-models");
+  const uploaded: string[] = [];
+  const audioUpload = await bucket.upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
+  if (audioUpload.error) throw audioUpload.error;
+  uploaded.push(audioPath);
+  const imageUpload = await bucket.upload(imagePath, await image.arrayBuffer(), { contentType: "image/png", upsert: false });
+  if (imageUpload.error) { await bucket.remove(uploaded); throw imageUpload.error; }
+  uploaded.push(imagePath);
+  const metadataUpload = await bucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
+  if (metadataUpload.error) { await bucket.remove(uploaded); throw metadataUpload.error; }
+  uploaded.push(metadataPath);
+  const { data: row, error } = await admin.from("caps_models").insert({
+    id, category, phoneme, folder_name: folderName, folder_path: folderPath,
+    audio_path: audioPath, spectrogram_path: imagePath, metadata_path: metadataPath,
+    duration_ms: durationMs, audio_mime_type: audioMime, spectrogram_mime_type: "image/png",
+    researcher_name: researcher || null, captured_at: capturedAt
+  }).select("*").single();
+  if (error) { await bucket.remove(uploaded); throw error; }
+  return row;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") {
@@ -162,6 +244,18 @@ Deno.serve(async (req: Request) => {
 
     // Server-to-server intake only. This credential must never be placed in browser code.
     if (contentType.includes("multipart/form-data")) {
+      if (req.headers.get("x-caps-model-upload") === "1") {
+        const secret = Deno.env.get("CAPS_ACCESS_KEY");
+        const authorization = req.headers.get("Authorization") ?? "";
+        const ownerToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+        if (!secret || !(await validToken(getTokenSigningSecret(), ownerToken))) {
+          return json({ error: "CAPS researcher session is invalid or expired." }, 401, origin);
+        }
+        const form = await req.formData();
+        const admin = getAdmin();
+        const model = await saveOfficialModel(admin, form);
+        return json({ ok: true, model: await withSignedModelUrls(admin, model) }, 201, origin);
+      }
       const expectedKey = Deno.env.get("CAPS_INGEST_KEY");
       if (!expectedKey) return json({ error: "La recepción automática aún no está habilitada." }, 503, origin);
       const suppliedKey = req.headers.get("x-caps-ingest-key") ?? "";
@@ -203,6 +297,13 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const records = await Promise.all((data ?? []).map((record: Record<string, unknown>) => withSignedUrls(admin, record)));
       return json({ ok: true, records }, 200, origin);
+    }
+    if (action === "list_models") {
+      const admin = getAdmin();
+      const { data, error } = await admin.from("caps_models").select("*").order("created_at", { ascending: false }).limit(300);
+      if (error) throw error;
+      const models = await Promise.all((data ?? []).map((model: Record<string, unknown>) => withSignedModelUrls(admin, model)));
+      return json({ ok: true, models }, 200, origin);
     }
     return json({ error: "Acción no reconocida." }, 400, origin);
   } catch (error) {
