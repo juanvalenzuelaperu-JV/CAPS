@@ -188,7 +188,15 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   if (duplicateError) throw duplicateError;
   if (duplicate) throw new Error("A model folder already exists for this phoneme. Open the existing folder instead of replacing it.");
   const id = crypto.randomUUID();
-  const folderPath = category + "/" + folderName;
+  // Storage object keys must use ASCII-safe path segments. Keep the real IPA
+  // symbol and original folder name in the database/JSON metadata.
+  const folderSlug = folderName
+    .replace(/[^\\x00-\\x7F]/g, (character) => "_u" + character.codePointAt(0)!.toString(16) + "_")
+    .replace(/[^A-Za-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 120);
+  if (!folderSlug) throw new Error("Could not create a safe folder name.");
+  const folderPath = category + "/" + folderSlug;
   const audioPath = folderPath + "/audio_oficial." + audioExt;
   const imagePath = folderPath + "/espectrograma.png";
   const metadataPath = folderPath + "/informacion_modelo.json";
