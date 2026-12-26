@@ -496,6 +496,9 @@ const modelCaptureStatus = document.getElementById("modelCaptureStatus");
 const modelCountdown = document.getElementById("modelCountdown");
 const modelCapturePreview = document.getElementById("modelCapturePreview");
 const modelPreviewAudio = document.getElementById("modelPreviewAudio");
+const modelProcessedPreviewAudio = document.getElementById("modelProcessedPreviewAudio");
+const modelCaptureQuality = document.getElementById("modelCaptureQuality");
+let modelProcessedPreviewUrl = null;
 
 function openModelModal(id) { document.getElementById(id)?.classList.add("open"); }
 function closeModelModal(id) { document.getElementById(id)?.classList.remove("open"); }
@@ -637,7 +640,8 @@ function clearModelPreview() {
   modelProcessedPreviewAudio.removeAttribute("src");
   modelProcessedPreviewAudio.load();
   if(modelPreviewUrl) URL.revokeObjectURL(modelPreviewUrl);
-  modelPreviewUrl=null;
+  if(modelProcessedPreviewUrl) URL.revokeObjectURL(modelProcessedPreviewUrl);
+  modelPreviewUrl=null;modelProcessedPreviewUrl=null;
 }
 function setModelCaptureBusy(value) {
   modelCaptureBusy=value;
@@ -683,6 +687,8 @@ async function captureOfficialModel() {
   setModelCaptureBusy(true);
   modelCapturePreview.style.display="none";
   pendingModelCapture=null;
+  document.getElementById("modelSaveOpenButton").disabled=false;
+  modelCaptureQuality.textContent="";
   clearModelPreview();
   let spec=null,stream=null,recorder=null;
   try {
@@ -728,7 +734,8 @@ async function captureOfficialModel() {
     pendingModelCapture={audioBlob,imageBlob,processedAudioBlob:cleaned.processedAudio,processedImageBlob:cleaned.processedSpectrogram,quality:cleaned.quality,processingMetadata:cleaned.metadata,durationMs:1200,capturedAt:new Date().toISOString()};
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
-    modelProcessedPreviewAudio.src=URL.createObjectURL(cleaned.processedAudio);
+    modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);
+    modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
     modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ");
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
