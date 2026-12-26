@@ -1038,8 +1038,11 @@ const overlaySegmentEnd=document.getElementById("overlaySegmentEnd");
 const overlaySegmentLabel=document.getElementById("overlaySegmentLabel");
 function overlayUpdateSegmentLabel(){overlaySegmentLabel.textContent=Number(overlaySegmentStart.value)+"–"+Number(overlaySegmentEnd.value)+" ms · eje temporal común de 1.2 s";}
 function overlayPlaySegment(audio){
- const start=Number(overlaySegmentStart.value)/1000,end=Number(overlaySegmentEnd.value)/1000;
  if(!audio.src)return;
+ const duration=Number.isFinite(audio.duration)?audio.duration:1.2;
+ const start=Math.min(Number(overlaySegmentStart.value)/1000,duration);
+ const end=Math.min(Number(overlaySegmentEnd.value)/1000,duration);
+ if(end<=start){overlaySetStatus("El audio de esta muestra termina antes del intervalo de escucha seleccionado.");return;}
  audio.pause();audio.currentTime=start;
  const stop=()=>{if(audio.currentTime>=end){audio.pause();audio.removeEventListener("timeupdate",stop);}};
  audio.addEventListener("timeupdate",stop);audio.play().catch(()=>overlaySetStatus("El navegador no permitió reproducir el audio. Pulsa el control de reproducción directamente.",true));
