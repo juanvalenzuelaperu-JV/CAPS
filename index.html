@@ -1115,18 +1115,18 @@ async function overlayRender(){
  try{
   const [modelResult,sampleResult]=await Promise.all([overlayCalibratedImage(model,"modelo CAPS"),overlayCalibratedImage(sample,"muestra del alumno")]);
   if(sequence!==overlayRenderSequence)return;
-  overlayModelImage.onload=overlayStudentImage.onload=()=>{
-   if(sequence!==overlayRenderSequence)return;
-   if(overlayModelImage.naturalWidth!==1200||overlayModelImage.naturalHeight!==512||overlayStudentImage.naturalWidth!==1200||overlayStudentImage.naturalHeight!==512){
-    overlayWorkspace.hidden=true;overlaySetStatus("La reconstrucción no produjo el formato calibrado esperado (1200 × 512 px). No se realizará una superposición deformada.",true);return;
-   }
-   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
-   overlaySetStatus(compatibility.text+" Ambas imágenes fueron reconstruidas desde el audio, sin estirar ni deformar las imágenes originales.");
-  };
-  overlayModelImage.onerror=overlayStudentImage.onerror=()=>{
-   if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus("No se pudo mostrar una de las imágenes reconstruidas.",true);}
-  };
+  const ma=modelResult.metadata?.spectrogram||{},sa=sampleResult.metadata?.spectrogram||{};
+  const calibrationKeys=["fftSize","minimumFrequencyHz","maximumFrequencyHz","frequencyScale","widthPx","heightPx"];
+  const calibrationMismatch=calibrationKeys.filter(key=>ma[key]!==sa[key]);
+  if(calibrationMismatch.length)throw new Error("Los audios tienen parámetros de muestreo incompatibles ("+calibrationMismatch.join(", ")+"). No se forzará una alineación que pueda falsear las diferencias.");
   overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
+  await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode()]);
+  if(sequence!==overlayRenderSequence)return;
+  if(overlayModelImage.naturalWidth!==1200||overlayModelImage.naturalHeight!==512||overlayStudentImage.naturalWidth!==1200||overlayStudentImage.naturalHeight!==512){
+   overlayWorkspace.hidden=true;overlaySetStatus("La reconstrucción no produjo el formato calibrado esperado (1200 × 512 px). No se realizará una superposición deformada.",true);return;
+  }
+  overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
+  overlaySetStatus(compatibility.text+" Ambas imágenes fueron reconstruidas desde el audio, sin estirar ni deformar las imágenes originales.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
   const segmentDuration=Number(model.duration_ms||model.processing_metadata?.durationMs||1200);
