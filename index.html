@@ -83,6 +83,19 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 @media(max-width:680px){.sample-folder-records{grid-template-columns:1fr}}
 @media(max-width:680px){nav{height:66px}.hero{padding:48px 0 35px}.section-top{align-items:start;flex-direction:column}.lock-shell{padding:18px}.records{grid-template-columns:1fr}.record-image{height:190px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:19px}.stat span{font-size:8px}.toolbar{align-items:flex-start}.toolbar-actions{width:100%}.toolbar-actions button{flex:1}}
 
+.btn-delete{background:rgba(191,72,82,.12);border:1px solid rgba(230,112,122,.55);color:#ffb0b5;margin-top:10px}.btn-delete:hover:not(:disabled){background:rgba(191,72,82,.24);border-color:#ff8d96}
+.student-folder{grid-column:1/-1;border:1px solid rgba(217,182,107,.28);background:rgba(4,13,24,.25);border-radius:10px;padding:16px}
+.student-folder-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:2px 2px 14px;border-bottom:1px solid var(--line)}
+.student-folder-head .model-folder-copy{flex:1}
+.student-folder-head .btn{margin:0;white-space:nowrap}
+.student-category{margin-top:15px;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.12)}
+.student-category>h4{font-size:11px;color:var(--gold);letter-spacing:1.1px;margin-bottom:8px}
+.sample-phoneme-folder h5{font-size:11px;color:#dce6f1;margin:8px 0}
+.student-folder-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.student-info-panel{border:1px solid var(--line);border-radius:8px;background:rgba(4,13,24,.25);padding:16px}
+.student-info-panel h4{font-size:11px;color:var(--gold);letter-spacing:1px;margin:4px 0 13px}
+.student-info-panel h4:not(:first-child){margin-top:22px}
+.student-info-note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px}
 /* Official IPA model bank */
 .vault-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .vault-tab{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);padding:10px 16px;border-radius:7px;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:.7px}
@@ -311,11 +324,19 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <div class="message" id="saveModelMessage" role="status" aria-live="polite"></div>
   </div>
 </div>
+<div class="model-modal" id="studentFolderModal" role="dialog" aria-modal="true" aria-labelledby="studentFolderTitle">
+  <div class="model-modal-card">
+    <div class="model-modal-top"><div><h3 id="studentFolderTitle">Carpeta del alumno</h3><p id="studentFolderSubtitle"></p></div><button class="model-modal-close" data-close-modal="studentFolderModal" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="student-folder-tabs"><button id="studentMetadataTab" class="vault-tab active" type="button">METADATOS</button><button id="studentTechnicalTab" class="vault-tab" type="button">FICHA TÉCNICA</button></div>
+    <div id="studentFolderContent"></div>
+    <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="studentFolderModal" type="button">CERRAR</button></div>
+  </div>
+</div>
 <div class="model-modal" id="modelDetailModal" role="dialog" aria-modal="true" aria-labelledby="modelDetailTitle">
   <div class="model-modal-card">
     <div class="model-modal-top"><div><h3 id="modelDetailTitle">Carpeta del modelo</h3><p id="modelDetailSubtitle"></p></div><button class="model-modal-close" data-close-modal="modelDetailModal" type="button" aria-label="Cerrar">✕</button></div>
     <div id="modelDetailContent"></div>
-    <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="modelDetailModal" type="button">CERRAR</button></div>
+    <div class="model-modal-actions"><button class="btn btn-delete" id="deleteModelButton" type="button">ELIMINAR MODELO</button><button class="btn btn-quiet" data-close-modal="modelDetailModal" type="button">CERRAR</button></div>
   </div>
 </div>
 <div class="model-modal" id="modelSavedModal" role="dialog" aria-modal="true" aria-labelledby="modelSavedTitle">
@@ -440,53 +461,157 @@ function createSampleCard(record) {
   article.append(imageLink, body);
   return article;
 }
-function renderRecords() {
-  const term = document.getElementById("recordSearch").value.trim().toLowerCase();
-  const filtered = allRecords.filter(record => [
-    record.title, record.participant_code, record.language,
-    record.phonetic_transcription, record.recorded_at, record.notes,
-    record.phoneme, record.phoneme_category
-  ].some(value => safeText(value).toLowerCase().includes(term)));
+function openStudentFolderDetails(participantCode) {
+  const records=allRecords.filter(record=>record.participant_code===participantCode);
+  if(!records.length)return;
+  const first=records[0];
+  const modal=document.getElementById("studentFolderModal");
+  const title=document.getElementById("studentFolderTitle");
+  const subtitle=document.getElementById("studentFolderSubtitle");
+  const content=document.getElementById("studentFolderContent");
+  title.textContent=first.student_name||("Alumno "+participantCode);
+  subtitle.textContent="Expediente fonético · "+records.length+" grabación(es)";
+  const metadataButton=document.getElementById("studentMetadataTab");
+  const technicalButton=document.getElementById("studentTechnicalTab");
+  let activeTab="metadata";
+  const render=()=>{
+    metadataButton.classList.toggle("active",activeTab==="metadata");
+    technicalButton.classList.toggle("active",activeTab==="technical");
+    content.replaceChildren();
+    const panel=document.createElement("section");panel.className="student-info-panel";
+    const addHeading=(text)=>{const h=document.createElement("h4");h.textContent=text;panel.appendChild(h);};
+    const addRows=(rows)=>{
+      const dl=document.createElement("dl");dl.className="model-properties";
+      rows.forEach(([key,value])=>{const dt=document.createElement("dt");dt.textContent=key;const dd=document.createElement("dd");dd.textContent=value==null||value===""?"No disponible":String(value);dl.append(dt,dd);});
+      panel.appendChild(dl);
+    };
+    if(activeTab==="metadata"){
+      addHeading("METADATOS DEL EXPEDIENTE");
+      const phonemes=[...new Set(records.map(r=>r.phoneme).filter(Boolean))].sort();
+      const categories=[...new Set(records.map(r=>r.phoneme_category).filter(Boolean))].map(c=>({vocales:"Vocales",diptongos:"Diptongos",consonantes:"Consonantes"}[c]||c));
+      const dates=records.map(r=>r.created_at||r.captured_at).filter(Boolean).map(v=>new Date(v).getTime()).filter(Number.isFinite);
+      addRows([
+        ["Nombre del alumno",first.student_name||"Nombre aún no asociado"],
+        ["Código de participante",participantCode],
+        ["Identificador CAPS",first.student_caps_id||"No disponible"],
+        ["Tipo de expediente","Muestra de alumno"],
+        ["Repositorio","CAPS / Muestras de alumnos"],
+        ["Fecha de primera grabación",dates.length?new Date(Math.min(...dates)).toLocaleString("es-PE"):"No disponible"],
+        ["Última actividad",dates.length?new Date(Math.max(...dates)).toLocaleString("es-PE"):"No disponible"],
+        ["Total de grabaciones",records.length],
+        ["Fonemas registrados",phonemes.length?phonemes.map(p=>"/"+p+"/").join(", "):"No disponible"],
+        ["Categorías",categories.join(", ")||"No disponible"],
+        ["Estado",records.length?"Con muestras registradas":"Vacío"]
+      ]);
+      addHeading("ORGANIZACIÓN DE LA CARPETA");
+      const list=document.createElement("p");list.className="student-info-note";
+      list.textContent="Las grabaciones se conservan acumulativamente dentro de categorías y fonemas. Eliminar una muestra no elimina las demás.";
+      panel.appendChild(list);
+    }else{
+      addHeading("FICHA TÉCNICA DEL EXPEDIENTE");
+      const durations=records.map(r=>Number(r.duration_ms)).filter(n=>Number.isFinite(n)&&n>0);
+      const mime=[...new Set(records.map(r=>r.audio_mime_type).filter(Boolean))];
+      const sources=[...new Set(records.map(r=>r.capture_source).filter(Boolean))];
+      addRows([
+        ["Procedencia de captura",sources.join(", ")||"No disponible"],
+        ["Sistema fonético","British English IPA · inventario de referencia RP"],
+        ["Categorías fonéticas",["vocales","diptongos","consonantes"].filter(c=>records.some(r=>r.phoneme_category===c)).map(c=>({vocales:"Vocales",diptongos:"Diptongos",consonantes:"Consonantes"}[c])).join(", ")||"No disponible"],
+        ["Duración máxima permitida","1.2 segundos"],
+        ["Duración observada",durations.length?Math.min(...durations)+"–"+Math.max(...durations)+" ms":"No disponible"],
+        ["Formatos de audio",mime.join(", ")||"No disponible"],
+        ["Espectrogramas","Imágenes PNG originales asociadas a cada captura"],
+        ["Sincronización","Audio e imagen vinculados por identificador único de captura"],
+        ["Conservación","Archivos originales preservados; nuevas capturas no sobrescriben las anteriores"]
+      ]);
+      addHeading("PARÁMETROS TÉCNICOS REGISTRADOS");
+      const technicalKeys=["sampleRate","sampleRateHz","fftSize","windowSize","hopSize","hopSizeMs","smoothing","smoothingTimeConstant","minimumFrequencyHz","maximumFrequencyHz","frequencyScale","canvasWidth","canvasHeight","width","height","channels","bitDepth"];
+      const labels={sampleRate:"Frecuencia de muestreo",sampleRateHz:"Frecuencia de muestreo",fftSize:"FFT",windowSize:"Ventana",hopSize:"Hop size",hopSizeMs:"Hop size (ms)",smoothing:"Suavizado",smoothingTimeConstant:"Constante de suavizado",minimumFrequencyHz:"Frecuencia mínima",maximumFrequencyHz:"Frecuencia máxima",frequencyScale:"Escala de frecuencia",canvasWidth:"Ancho de imagen",canvasHeight:"Alto de imagen",width:"Ancho",height:"Alto",channels:"Canales",bitDepth:"Profundidad de bits"};
+      const pairs=[];
+      const seen=new Set();
+      const walk=(obj)=>{
+        if(!obj||typeof obj!=="object"||Array.isArray(obj))return;
+        Object.entries(obj).forEach(([key,value])=>{
+          if(technicalKeys.includes(key)&&value!=null&&!seen.has(key)){seen.add(key);pairs.push([labels[key]||key,typeof value==="object"?JSON.stringify(value):String(value)]);}
+          if(value&&typeof value==="object")walk(value);
+        });
+      };
+      records.forEach(r=>walk(r.technical_metadata));
+      records.forEach(r=>walk(r.processing_metadata?.spectrogram));
+      if(pairs.length)addRows(pairs);
+      else {const note=document.createElement("p");note.className="student-info-note";note.textContent="Los parámetros acústicos se mostrarán aquí cuando estén presentes en los metadatos reales de las capturas. No se estiman ni se inventan valores.";panel.appendChild(note);}
+      const note=document.createElement("p");note.className="student-info-note";note.textContent="Cada grabación conserva su propia ficha técnica y sus parámetros individuales. Esta vista resume únicamente los valores disponibles en el expediente.";panel.appendChild(note);
+    }
+    content.appendChild(panel);
+  };
+  metadataButton.onclick=()=>{activeTab="metadata";render();};
+  technicalButton.onclick=()=>{activeTab="technical";render();};
+  render();modal.classList.add("open");
+}
+async function deleteStudentSample(record,button){
+  if(!confirm("¿Eliminar permanentemente esta muestra de "+(record.student_name||"este alumno")+", incluido su audio, espectrograma y metadatos? Esta acción no se puede deshacer."))return;
+  button.disabled=true;button.textContent="ELIMINANDO…";
+  try{
+    await capsRequest("delete_record",{id:record.id});
+    allRecords=allRecords.filter(item=>item.id!==record.id);
+    document.getElementById("sampleCount").textContent=allRecords.length;
+    document.getElementById("audioCount").textContent=allRecords.length;
+    document.getElementById("imageCount").textContent=allRecords.length;
+    renderRecords();overlayRefreshPhonemes();
+    message(workspaceMessage,"Muestra eliminada permanentemente.");
+  }catch(error){button.disabled=false;button.textContent="ELIMINAR MUESTRA";message(workspaceMessage,error.message||"No se pudo eliminar la muestra.",true);}
+}
+function createSampleCard(record) {
+  const article=document.createElement("article");article.className="record";
+  const imageLink=document.createElement("a");imageLink.href=record.spectrogram_url;imageLink.target="_blank";imageLink.rel="noopener noreferrer";
+  const image=document.createElement("img");image.className="record-image";image.src=record.spectrogram_url;image.alt="Espectrograma original de /"+safeText(record.phoneme)+"/";image.loading="lazy";imageLink.appendChild(image);
+  const body=document.createElement("div");body.className="record-body";
+  const title=document.createElement("h3");title.textContent=(record.student_name||"Alumno "+safeText(record.participant_code))+" · /"+safeText(record.phoneme)+"/";body.appendChild(title);
+  const tags=document.createElement("div");tags.className="meta";
+  [record.phoneme_category?record.phoneme_category.toUpperCase():"",record.duration_ms?record.duration_ms+" ms":"",record.quality_status?"CALIDAD · "+record.quality_status.toUpperCase():"",record.capture_source||""].filter(Boolean).forEach(value=>{const tag=document.createElement("span");tag.className="tag";tag.textContent=value;tags.appendChild(tag);});
+  body.appendChild(tags);
+  const stamp=record.captured_at||record.created_at;
+  const info=document.createElement("p");info.textContent=(stamp?new Date(stamp).toLocaleString("es-PE"):"Fecha no disponible")+" · "+safeText(record.phonetic_transcription||"Fonema IPA");body.appendChild(info);
+  const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=record.processed_audio_url||record.audio_url;body.appendChild(audio);
+  const links=document.createElement("div");links.className="file-actions";
+  const imageOpen=document.createElement("a");imageOpen.href=record.spectrogram_url;imageOpen.target="_blank";imageOpen.rel="noopener noreferrer";imageOpen.textContent="Ver espectrograma original";
+  const metadata=document.createElement("a");metadata.href=record.metadata_url||"#";metadata.target="_blank";metadata.rel="noopener noreferrer";metadata.textContent="Metadatos JSON";
+  links.append(imageOpen);if(record.metadata_url)links.append(metadata);body.appendChild(links);
+  const del=document.createElement("button");del.type="button";del.className="btn btn-delete";del.textContent="ELIMINAR MUESTRA";del.addEventListener("click",()=>deleteStudentSample(record,del));body.appendChild(del);
+  article.append(imageLink,body);return article;
+}
+function renderRecords(){
+  const term=document.getElementById("recordSearch").value.trim().toLowerCase();
+  const filtered=allRecords.filter(record=>[record.student_name,record.title,record.participant_code,record.language,record.phonetic_transcription,record.recorded_at,record.notes,record.phoneme,record.phoneme_category].some(value=>safeText(value).toLowerCase().includes(term)));
   recordsNode.replaceChildren();
-  if (!filtered.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty";
-    empty.textContent = allRecords.length ? "No samples match your search." : "No research samples have been received yet. The archive will display them here after an authorized deposit.";
-    recordsNode.appendChild(empty);
-    return;
-  }
-  const categoryLabels = { vocales: "VOCALES", diptongos: "DIPTONGOS", consonantes: "CONSONANTES", legacy: "MUESTRAS SIN CLASIFICAR" };
-  const categoryOrder = ["vocales","diptongos","consonantes","legacy"];
-  const categories = new Map();
-  filtered.forEach(record => {
-    const category = categoryLabels[record.phoneme_category] ? record.phoneme_category : "legacy";
-    if (!categories.has(category)) categories.set(category, new Map());
-    const phoneme = record.phoneme || "Sin fonema";
-    const folders = categories.get(category);
-    if (!folders.has(phoneme)) folders.set(phoneme, []);
-    folders.get(phoneme).push(record);
-  });
-  categoryOrder.forEach(category => {
-    const folders = categories.get(category);
-    if (!folders) return;
-    const section = document.createElement("section");
-    section.className = "sample-category-group";
-    const heading = document.createElement("h3");
-    heading.textContent = categoryLabels[category];
-    section.appendChild(heading);
-    Array.from(folders.entries()).sort((a,b) => a[0].localeCompare(b[0])).forEach(([phoneme, records]) => {
-      const folder = document.createElement("div");
-      folder.className = "sample-phoneme-folder";
-      const folderTitle = document.createElement("h4");
-      folderTitle.textContent = phoneme === "Sin fonema" ? "Sin fonema asignado" : "Fonema /" + phoneme + "/";
-      folder.appendChild(folderTitle);
-      const cards = document.createElement("div");
-      cards.className = "sample-folder-records";
-      records.forEach(record => cards.appendChild(createSampleCard(record)));
-      folder.appendChild(cards);
-      section.appendChild(folder);
+  if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=allRecords.length?"No hay muestras que coincidan con la búsqueda.":"Todavía no se han recibido muestras. Las carpetas aparecerán automáticamente al llegar la primera grabación.";recordsNode.appendChild(empty);return;}
+  const students=new Map();
+  filtered.forEach(record=>{const key=record.participant_code||"sin-codigo";if(!students.has(key))students.set(key,[]);students.get(key).push(record);});
+  Array.from(students.entries()).sort((a,b)=>(a[1][0].student_name||a[0]).localeCompare(b[1][0].student_name||b[0],"es")).forEach(([participantCode,records])=>{
+    const folder=document.createElement("section");folder.className="student-folder";
+    const head=document.createElement("div");head.className="student-folder-head";
+    const icon=document.createElement("span");icon.className="model-folder-icon";icon.textContent="📁";
+    const copy=document.createElement("div");copy.className="model-folder-copy";
+    const name=document.createElement("strong");name.textContent=records[0].student_name||("Alumno "+participantCode);
+    const sub=document.createElement("small");sub.textContent=records.length+" grabación(es) · "+new Set(records.map(r=>r.phoneme).filter(Boolean)).size+" fonema(s)";
+    copy.append(name,sub);
+    const info=document.createElement("button");info.type="button";info.className="btn btn-quiet";info.textContent="INFORMACIÓN DE CARPETA";info.addEventListener("click",()=>openStudentFolderDetails(participantCode));
+    head.append(icon,copy,info);folder.appendChild(head);
+    const categoryLabels={vocales:"VOCALES",diptongos:"DIPTONGOS",consonantes:"CONSONANTES",legacy:"SIN CLASIFICAR"};
+    ["vocales","diptongos","consonantes","legacy"].forEach(category=>{
+      const categoryRecords=records.filter(r=>(categoryLabels[r.phoneme_category]?r.phoneme_category:"legacy")===category);
+      if(!categoryRecords.length)return;
+      const group=document.createElement("div");group.className="student-category";
+      const heading=document.createElement("h4");heading.textContent=categoryLabels[category];group.appendChild(heading);
+      const phonemes=new Map();categoryRecords.forEach(r=>{const p=r.phoneme||"Sin fonema";if(!phonemes.has(p))phonemes.set(p,[]);phonemes.get(p).push(r);});
+      Array.from(phonemes.entries()).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([phoneme,items])=>{
+        const phonemeFolder=document.createElement("div");phonemeFolder.className="sample-phoneme-folder";
+        const label=document.createElement("h5");label.textContent=phoneme==="Sin fonema"?"Sin fonema asignado":"/"+phoneme+"/ · "+items.length+" muestra(s)";
+        const cards=document.createElement("div");cards.className="sample-folder-records";items.forEach(record=>cards.appendChild(createSampleCard(record)));
+        phonemeFolder.append(label,cards);group.appendChild(phonemeFolder);
+      });
+      folder.appendChild(group);
     });
-    recordsNode.appendChild(section);
+    recordsNode.appendChild(folder);
   });
 }
 async function loadRecords() {
@@ -656,6 +781,7 @@ function renderModelFolders() {
   }
 }
 function showModelDetails(model) {
+  activeModelForDetails=model;
   document.getElementById("modelDetailTitle").textContent = model.folder_name;
   document.getElementById("modelDetailSubtitle").textContent = MODEL_CATEGORY_LABELS[model.category] + " · /" + model.phoneme + "/";
   const root = document.getElementById("modelDetailContent");
@@ -711,6 +837,18 @@ function showModelDetails(model) {
   root.appendChild(layout);
   openModelModal("modelDetailModal");
 }
+document.getElementById("deleteModelButton").addEventListener("click",async()=>{
+  if(!activeModelForDetails)return;
+  if(!confirm("¿Eliminar permanentemente el modelo oficial /"+activeModelForDetails.phoneme+"/ y todos sus archivos? Esta acción no se puede deshacer."))return;
+  const button=document.getElementById("deleteModelButton");button.disabled=true;button.textContent="ELIMINANDO…";
+  try{
+    await capsRequest("delete_model",{id:activeModelForDetails.id});
+    allModels=allModels.filter(item=>item.id!==activeModelForDetails.id);
+    activeModelForDetails=null;closeModelModal("modelDetailModal");renderModelFolders();overlayRefreshPhonemes();
+    message(workspaceMessage,"Modelo oficial y sus archivos eliminados permanentemente.");
+  }catch(error){message(workspaceMessage,error.message||"No se pudo eliminar el modelo.",true);}
+  finally{button.disabled=false;button.textContent="ELIMINAR MODELO";}
+});
 document.getElementById("newModelCaptureButton").addEventListener("click", () => {
   modelCaptureShell.hidden = false;
   modelCaptureShell.scrollIntoView({behavior:"smooth",block:"start"});
