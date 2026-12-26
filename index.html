@@ -236,7 +236,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">Se sugerirán los límites de voz; podrá ajustarlos y revisar el audio con su espectrograma antes de guardar.</div>
             <div id="modelCapturePreview" class="capture-preview">
               <div class="capture-status">AUDIO DE LA MUESTRA DELIMITADA</div><audio id="modelPreviewAudio" controls preload="metadata" style="display:none"></audio><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio delimitado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma depurado" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
-              <div id="modelSegmentControls" class="capture-status"><strong>DELIMITACIÓN DEL SEGMENTO VOCAL</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><label>Inicio <input id="modelSegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label><label>Fin <input id="modelSegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label></div><div id="modelSegmentValue" style="color:#f4d38a">Intervalo sugerido por actividad vocal; ajustable</div></div>
+              <div id="modelSegmentControls" class="capture-status"><strong>DELIMITACIÓN DEL SEGMENTO VOCAL</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><label>Inicio <input id="modelSegmentStart" type="range" min="0" max="1180" step="10" value="0" style="width:100%"></label><label>Fin <input id="modelSegmentEnd" type="range" min="20" max="1200" step="10" value="1200" style="width:100%"></label></div><div id="modelSegmentValue" style="color:#f4d38a">Intervalo sugerido por actividad vocal; ajustable</div></div>
               <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
                 <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
@@ -739,7 +739,7 @@ function clearModelPreview() {
   modelPreviewUrl=null;modelProcessedPreviewUrl=null;
 }
 function updateModelSegmentLabel() {
-  modelSegmentValue.textContent=Number(modelSegmentStart.value)+"–"+Number(modelSegmentEnd.value)+" ms · línea temporal completa conservada";
+  modelSegmentValue.textContent=Number(modelSegmentStart.value)+"–"+Number(modelSegmentEnd.value)+" ms · sugerencia automática ajustable";
 }
 async function reprocessOfficialModelSegment() {
   if(!pendingModelCapture||modelSegmentProcessingBusy)return;
@@ -764,8 +764,8 @@ async function reprocessOfficialModelSegment() {
   } catch(error) { setModelCaptureStatus(error?.message||"No se pudo analizar el segmento seleccionado.",true); }
   finally { modelSegmentProcessingBusy=false;modelSegmentStart.disabled=false;modelSegmentEnd.disabled=false; }
 }
-modelSegmentStart.addEventListener("input",()=>{if(Number(modelSegmentStart.value)>Number(modelSegmentEnd.value)-80)modelSegmentEnd.value=String(Number(modelSegmentStart.value)+80);updateModelSegmentLabel();});
-modelSegmentEnd.addEventListener("input",()=>{if(Number(modelSegmentEnd.value)<Number(modelSegmentStart.value)+80)modelSegmentStart.value=String(Number(modelSegmentEnd.value)-80);updateModelSegmentLabel();});
+modelSegmentStart.addEventListener("input",()=>{if(Number(modelSegmentStart.value)>Number(modelSegmentEnd.value)-20)modelSegmentEnd.value=String(Number(modelSegmentStart.value)+20);updateModelSegmentLabel();});
+modelSegmentEnd.addEventListener("input",()=>{if(Number(modelSegmentEnd.value)<Number(modelSegmentStart.value)+20)modelSegmentStart.value=String(Number(modelSegmentEnd.value)-20);updateModelSegmentLabel();});
 modelSegmentStart.addEventListener("change",reprocessOfficialModelSegment);modelSegmentEnd.addEventListener("change",reprocessOfficialModelSegment);
 function setModelCaptureBusy(value) {
   modelCaptureBusy=value;
