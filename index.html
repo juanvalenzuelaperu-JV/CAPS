@@ -1030,13 +1030,13 @@ function overlayImageCalibration(item){
 function overlayCompatibility(model,sample){
  const modelDuration=Number(model.duration_ms||model.processing_metadata?.durationMs||0);
  const sampleDuration=Number(sample.duration_ms||sample.processing_metadata?.durationMs||0);
- if(!modelDuration||!sampleDuration||modelDuration!==sampleDuration)return {ok:false,legacy:false,text:"No se puede superponer todavía: las duraciones difieren o no están verificadas ("+(modelDuration||"desconocida")+" ms frente a "+(sampleDuration||"desconocida")+" ms). Se requiere una referencia temporal común."};
- return {ok:true,legacy:!overlayImageCalibration(model)||!overlayImageCalibration(sample),text:"Se generarán ambas imágenes desde el audio sin filtros ni reducción de ruido, con calibración común: 1200 × 512 px, FFT 2048 y rango frecuencial compartido. Duración: "+modelDuration+" ms."};
+ if(!modelDuration||!sampleDuration||modelDuration>1200||sampleDuration>1200)return {ok:false,legacy:false,text:"No se puede superponer todavía: falta la duración verificada de una muestra o supera el límite de captura de 1.2 segundos."};
+ return {ok:true,legacy:false,text:"Eje temporal común: 1.2 segundos. Modelo: "+modelDuration+" ms; alumno: "+sampleDuration+" ms. Las imágenes conservan la misma escala absoluta; el espacio restante queda vacío y ninguna muestra se estira."};
 }
 const overlaySegmentStart=document.getElementById("overlaySegmentStart");
 const overlaySegmentEnd=document.getElementById("overlaySegmentEnd");
 const overlaySegmentLabel=document.getElementById("overlaySegmentLabel");
-function overlayUpdateSegmentLabel(){overlaySegmentLabel.textContent=Number(overlaySegmentStart.value)+"–"+Number(overlaySegmentEnd.value)+" ms · segmento de escucha; línea temporal completa conservada";}
+function overlayUpdateSegmentLabel(){overlaySegmentLabel.textContent=Number(overlaySegmentStart.value)+"–"+Number(overlaySegmentEnd.value)+" ms · eje temporal común de 1.2 s";}
 function overlayPlaySegment(audio){
  const start=Number(overlaySegmentStart.value)/1000,end=Number(overlaySegmentEnd.value)/1000;
  if(!audio.src)return;
@@ -1099,7 +1099,7 @@ async function overlayRender(){
   const [modelResult,sampleResult]=await Promise.all([overlayCalibratedImage(model,"modelo CAPS"),overlayCalibratedImage(sample,"muestra del alumno")]);
   if(sequence!==overlayRenderSequence)return;
   const ma=modelResult.metadata?.spectrogram||{},sa=sampleResult.metadata?.spectrogram||{};
-  const calibrationKeys=["sampleRateHz","fftSize","minimumFrequencyHz","maximumFrequencyHz","frequencyScale","widthPx","heightPx"];
+  const calibrationKeys=["sampleRateHz","fftSize","minimumFrequencyHz","maximumFrequencyHz","frequencyScale","widthPx","heightPx","timeAxisDurationMs"];
   const calibrationMismatch=calibrationKeys.filter(key=>ma[key]!==sa[key]);
   if(calibrationMismatch.length)throw new Error("Los audios tienen parámetros de muestreo incompatibles ("+calibrationMismatch.join(", ")+"). No se forzará una alineación que pueda falsear las diferencias.");
   overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
@@ -1112,14 +1112,14 @@ async function overlayRender(){
   overlaySetStatus(compatibility.text+" Ambas imágenes fueron reconstruidas desde el audio, sin estirar ni deformar las imágenes originales.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
-  const segmentDuration=Number(model.duration_ms||model.processing_metadata?.durationMs||1200);
+  const segmentDuration=1200;
   overlaySegmentStart.max=String(Math.max(0,segmentDuration-80));overlaySegmentEnd.max=String(segmentDuration);
   overlaySegmentStart.value="0";overlaySegmentEnd.value=String(segmentDuration);overlayUpdateSegmentLabel();
   const opacity=Number(document.getElementById("overlayOpacity").value)/100;
   overlayStudentImage.style.opacity=String(opacity);
   document.getElementById("overlayModelTag").textContent="CAPS · RECALIBRADO";
   document.getElementById("overlayStudentTag").textContent="ALUMNO · RECALIBRADO";
-  document.getElementById("overlayScaleTag").textContent="1200 × 512 · FFT 2048 · 20–20000 Hz*";
+  document.getElementById("overlayScaleTag").textContent="1200 × 512 · eje 1.2 s · FFT 2048 · 20–20000 Hz*";
  }catch(error){
   if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus(error?.message||"No se pudieron reconstruir los espectrogramas calibrados.",true);}
  }
