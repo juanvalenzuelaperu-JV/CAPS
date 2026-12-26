@@ -21,7 +21,7 @@ New paired samples are designed to arrive through a server-to-server intake rout
 
 - Requires a separate `CAPS_INGEST_KEY` server secret.
 - Accepts a PNG spectrogram and its original audio as one paired submission.
-- Currently validates a capture duration of exactly 1500 ms.
+- Currently validates the selected voice segment against the 1,200 ms maximum capture window.
 - Stores a stable pseudonymous participant code and pseudonymous references for the student's active groups; names, email addresses, and portal credentials are not transferred to CAPS.
 - Requires a valid British English IPA category and phoneme selected by the student.
 - Stores each sample under a category/phoneme/participant/capture folder, without overwriting earlier attempts.
