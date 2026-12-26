@@ -150,6 +150,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#02070d;border-radius:6px;isolation:isolate}
 .overlay-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .overlay-stage .overlay-student{opacity:.5}
+.overlay-stage img{transform-origin:center center;transition:transform .15s ease}.overlay-stage.zoom-15 img{transform:scale(1.5)}.overlay-stage.zoom-2 img{transform:scale(2)}
 .overlay-stage.mode-model .overlay-student{display:none}
 .overlay-stage.mode-student .overlay-model{display:none}
 .overlay-stage.mode-difference .overlay-student{opacity:1;mix-blend-mode:difference}
@@ -265,6 +266,9 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <button class="btn btn-quiet" type="button" data-overlay-mode="model">SOLO MODELO</button>
             <button class="btn btn-quiet" type="button" data-overlay-mode="student">SOLO ALUMNO</button>
             <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
+            <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
+            <button class="btn btn-quiet" type="button" data-overlay-zoom="1.5">1.5×</button>
+            <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
             <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
           </div>
           <div class="overlay-stage-wrap">
@@ -1063,6 +1067,14 @@ function overlayRender(){
  const modelImage=model.processed_spectrogram_url||model.spectrogram_url;
  const studentImage=sample.processed_spectrogram_url||sample.spectrogram_url;
  if(!modelImage||!studentImage){overlayWorkspace.hidden=true;overlaySetStatus("Falta la imagen espectrográfica de uno de los registros. No se puede comparar.",true);return;}
+ overlayModelImage.onload=overlayStudentImage.onload=()=>{
+  if(overlayModelImage.complete&&overlayStudentImage.complete&&overlayModelImage.naturalWidth&&overlayStudentImage.naturalWidth){
+   if(overlayModelImage.naturalWidth!==overlayStudentImage.naturalWidth||overlayModelImage.naturalHeight!==overlayStudentImage.naturalHeight){
+    overlayWorkspace.hidden=true;overlaySetStatus("No se puede alinear esta pareja: las imágenes tienen dimensiones diferentes ("+overlayModelImage.naturalWidth+"×"+overlayModelImage.naturalHeight+" frente a "+overlayStudentImage.naturalWidth+"×"+overlayStudentImage.naturalHeight+").",true);
+   }
+  }
+ };
+ overlayModelImage.onerror=overlayStudentImage.onerror=()=>{overlayWorkspace.hidden=true;overlaySetStatus("No se pudo cargar una de las imágenes privadas. Actualiza la bóveda y vuelve a seleccionar los registros.",true);};
  overlayModelImage.src=modelImage;overlayStudentImage.src=studentImage;
  overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
  overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
@@ -1074,7 +1086,7 @@ function overlayRender(){
  overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
  overlaySetStatus(compatibility.text+(compatibility.legacy?"":" Se muestran copias de visualización; los archivos originales de la bóveda no se modifican."));
 }
-document.getElementById("overlayTab").addEventListener("click",()=>{setVaultTab("overlay");overlayRefreshPhonemes();});
+document.getElementById("overlayTab").addEventListener("click",()=>setVaultTab("overlay"));
 setVaultTab=function(tab){
  const overlay=tab==="overlay",models=tab==="models",samples=tab==="samples";
  document.getElementById("samplesTab").classList.toggle("active",samples);
@@ -1094,6 +1106,12 @@ overlayModelSelect.addEventListener("change",overlayRender);
 overlaySampleSelect.addEventListener("change",overlayRender);
 document.getElementById("overlayOpacity").addEventListener("input",event=>{overlayStudentImage.style.opacity=String(Number(event.target.value)/100);});
 document.querySelectorAll("[data-overlay-mode]").forEach(button=>button.addEventListener("click",()=>overlaySetMode(button.dataset.overlayMode)));
+document.querySelectorAll("[data-overlay-zoom]").forEach(button=>button.addEventListener("click",()=>{
+ const zoom=button.dataset.overlayZoom;overlayStage.classList.remove("zoom-15","zoom-2");
+ if(zoom==="1.5")overlayStage.classList.add("zoom-15");
+ if(zoom==="2")overlayStage.classList.add("zoom-2");
+ document.querySelectorAll("[data-overlay-zoom]").forEach(item=>item.classList.toggle("active",item===button));
+}));
 document.getElementById("overlayRefreshButton").addEventListener("click",async()=>{
  await Promise.all([loadRecords(),loadModels()]);overlayRefreshPhonemes();
 });
