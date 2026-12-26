@@ -957,7 +957,8 @@ document.getElementById("createModelFolderButton").addEventListener("click",asyn
     form.append("researcher_name",document.getElementById("modelResearcherName").value.trim());
     form.append("duration_ms",String(pendingModelCapture.durationMs));
     form.append("captured_at",pendingModelCapture.capturedAt);
-      form.append("audio",pendingModelCapture.processedAudioBlob,"audio_oficial.wav");
+      form.append("audio",pendingModelCapture.audioBlob,"audio_oficial_original");
+    form.append("selected_audio",pendingModelCapture.processedAudioBlob,"audio_oficial_segmento.wav");
     form.append("spectrogram",pendingModelCapture.processedImageBlob,"espectrograma.png");
     form.append("processing_metadata",JSON.stringify(pendingModelCapture.processingMetadata));
     const result=await capsMultipartRequest(form);
