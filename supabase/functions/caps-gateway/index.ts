@@ -124,6 +124,10 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const quality = processing?.quality as Record<string, unknown> | undefined;
   if (!processing || typeof processing !== "object" || Array.isArray(processing) || !quality || !["accepted","recoverable","repeat"].includes(String(quality.status))) throw new Error("Missing acoustic cleaning quality report");
   if (quality.status === "repeat") throw new Error("The sample failed quality control and must be recorded again");
+  const selectedSegment = processing.selectedSegment as Record<string, unknown> | undefined;
+  const signalTreatment = processing.signalTreatment as Record<string, unknown> | undefined;
+  if (!selectedSegment || Number(selectedSegment.durationMs) !== durationMs || selectedSegment.fullTimelinePreserved !== false) throw new Error("Selected voice segment duration does not match the uploaded sample");
+  if (!signalTreatment || signalTreatment.temporalTrimOnly !== true || signalTreatment.dcOffsetRemoved !== false || signalTreatment.noiseReductionApplied !== false || signalTreatment.filteringApplied !== false) throw new Error("Voice samples must remain unfiltered; temporal trimming only");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
   const audioExt = extension(audioMime, "audio");
   if (!audioExt) throw new Error("Unsupported audio format");
@@ -156,7 +160,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const id = crypto.randomUUID();
   const folderPath = category + "/" + safeStorageSegment(phoneme) + "/" + participantCode + "/" + id;
   const imagePath = folderPath + "/espectrograma.png";
-  const audioPath = folderPath + "/audio_original." + audioExt;
+  const audioPath = folderPath + "/audio_segment." + audioExt;
   const metadataPath = folderPath + "/informacion_muestra.json";
   const metadata = {
     sample_id: id,
@@ -266,6 +270,10 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const quality = processing?.quality as Record<string, unknown> | undefined;
   if (!processing || typeof processing !== "object" || Array.isArray(processing) || !quality || !["accepted","recoverable","repeat"].includes(String(quality.status))) throw new Error("Missing acoustic cleaning quality report");
   if (quality.status === "repeat") throw new Error("The model capture failed quality control and must be repeated");
+  const selectedSegment = processing.selectedSegment as Record<string, unknown> | undefined;
+  const signalTreatment = processing.signalTreatment as Record<string, unknown> | undefined;
+  if (!selectedSegment || Number(selectedSegment.durationMs) !== durationMs || selectedSegment.fullTimelinePreserved !== false) throw new Error("Selected voice segment duration does not match the uploaded sample");
+  if (!signalTreatment || signalTreatment.temporalTrimOnly !== true || signalTreatment.dcOffsetRemoved !== false || signalTreatment.noiseReductionApplied !== false || signalTreatment.filteringApplied !== false) throw new Error("Voice samples must remain unfiltered; temporal trimming only");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
   const audioExt = extension(audioMime, "audio");
   if (!audioExt) throw new Error("Unsupported audio format");
