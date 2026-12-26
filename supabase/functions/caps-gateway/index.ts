@@ -112,7 +112,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (!Object.prototype.hasOwnProperty.call(allowed, category) || !allowed[category].includes(phoneme)) {
     throw new Error("Invalid British English IPA category or phoneme");
   }
-  if (durationMs !== 1500) throw new Error("CAPS currently accepts captures of exactly 1500 ms");
+  if (durationMs !== 1200) throw new Error("CAPS currently accepts captures of exactly 1200 ms");
   if (!(image instanceof File) || !(audio instanceof File)) throw new Error("Both paired files are required");
   if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
@@ -241,7 +241,7 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     throw new Error("Invalid British English IPA category or phoneme");
   }
   if (!/^[\p{L}\p{N}_ -]{1,80}$/u.test(folderName)) throw new Error("Invalid model folder name");
-  if (durationMs !== 1500) throw new Error("Official model captures must be exactly 1500 ms");
+  if (durationMs !== 1200) throw new Error("Official model captures must be exactly 1200 ms");
   if (!(audio instanceof File) || !(image instanceof File)) throw new Error("Both audio and spectrogram files are required");
   if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
