@@ -168,7 +168,8 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (existing) return { id: existing.id, duplicate: true };
 
   const id = crypto.randomUUID();
-  const folderPath = category + "/" + safeStorageSegment(phoneme) + "/" + participantCode + "/" + id;
+  const studentFolderPath = "students/" + participantCode;
+  const folderPath = studentFolderPath + "/" + category + "/" + safeStorageSegment(phoneme) + "/" + id;
   const imagePath = folderPath + "/espectrograma.png";
   const audioPath = folderPath + "/audio_original." + audioExt;
   const selectedAudioPath = folderPath + "/audio_original_copy." + audioExt;
@@ -177,6 +178,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     sample_id: id,
     source_capture_id: captureId,
     participant_code: participantCode,
+    student_folder_path: studentFolderPath,
     group_codes: groupCodes,
     category,
     phoneme,
@@ -541,7 +543,7 @@ Deno.serve(async (req: Request) => {
     if (action === "verify") return json({ ok: true, authenticated: true }, 200, origin);
     if (action === "list") {
       const admin = getAdmin();
-      const { data, error } = await admin.from("caps_records").select("*").order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await admin.from("caps_records").select("*").order("created_at", { ascending: false }).limit(1000);
       if (error) throw error;
       const codes = [...new Set((data ?? []).map((record: Record<string, unknown>) => String(record.participant_code ?? "")).filter(Boolean))];
       const profileMap = new Map<string, Record<string, unknown>>();
