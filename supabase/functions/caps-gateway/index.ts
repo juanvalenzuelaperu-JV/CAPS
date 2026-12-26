@@ -73,15 +73,17 @@ function extension(mime: string, kind: "image" | "audio") {
   return map[mime.toLowerCase()] ?? null;
 }
 async function withSignedUrls(admin: ReturnType<typeof createClient>, record: Record<string, unknown>) {
-  const [image, audio, metadata] = await Promise.all([
+  const [image, audio, metadata, processedAudio, processedImage] = await Promise.all([
     admin.storage.from("caps-spectrograms").createSignedUrl(String(record.spectrogram_path), 1800),
     admin.storage.from("caps-audio").createSignedUrl(String(record.audio_path), 1800),
     record.metadata_path
       ? admin.storage.from("caps-student-metadata").createSignedUrl(String(record.metadata_path), 1800, { download: "informacion_muestra.json" })
       : Promise.resolve({ data: { signedUrl: null }, error: null }),
+    record.processed_audio_path ? admin.storage.from("caps-audio").createSignedUrl(String(record.processed_audio_path), 1800) : Promise.resolve({ data: { signedUrl: null }, error: null }),
+    record.processed_spectrogram_path ? admin.storage.from("caps-spectrograms").createSignedUrl(String(record.processed_spectrogram_path), 1800) : Promise.resolve({ data: { signedUrl: null }, error: null }),
   ]);
-  if (image.error || audio.error || metadata.error) throw new Error("Could not sign private files");
-  return { ...record, spectrogram_url: image.data.signedUrl, audio_url: audio.data.signedUrl, metadata_url: metadata.data.signedUrl };
+  if (image.error || audio.error || metadata.error || processedAudio.error || processedImage.error) throw new Error("Could not sign private files");
+  return { ...record, spectrogram_url: image.data.signedUrl, audio_url: audio.data.signedUrl, metadata_url: metadata.data.signedUrl, processed_audio_url: processedAudio.data.signedUrl, processed_spectrogram_url: processedImage.data.signedUrl };
 }
 function safeStorageSegment(value: string) {
   const safe = value
@@ -100,6 +102,9 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const capturedAtRaw = String(form.get("captured_at") ?? "").trim();
   const recordedAt = String(form.get("recorded_at") ?? "").trim();
   const rawTechnical = String(form.get("technical_metadata") ?? "{}");
+  const processedAudio = form.get("processed_audio");
+  const processedImage = form.get("processed_spectrogram");
+  const rawProcessing = String(form.get("processing_metadata") ?? "{}");
   const rawGroups = String(form.get("group_codes") ?? "[]");
   const image = form.get("spectrogram");
   const audio = form.get("audio");
@@ -113,8 +118,14 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     throw new Error("Invalid British English IPA category or phoneme");
   }
   if (durationMs !== 1200) throw new Error("CAPS currently accepts captures of exactly 1200 ms");
-  if (!(image instanceof File) || !(audio instanceof File)) throw new Error("Both paired files are required");
-  if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
+  if (!(image instanceof File) || !(audio instanceof File) || !(processedAudio instanceof File) || !(processedImage instanceof File)) throw new Error("Original and processed audio/spectrogram files are required");
+  if (image.type.toLowerCase() !== "image/png" || processedImage.type.toLowerCase() !== "image/png") throw new Error("Both spectrogram files must be PNG images");
+  if (mimeBase(processedAudio.type) !== "audio/wav") throw new Error("Processed audio must be WAV");
+  let processing: Record<string, unknown>;
+  try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
+  const quality = processing?.quality as Record<string, unknown> | undefined;
+  if (!processing || typeof processing !== "object" || Array.isArray(processing) || !quality || !["accepted","recoverable","repeat"].includes(String(quality.status))) throw new Error("Missing acoustic cleaning quality report");
+  if (quality.status === "repeat") throw new Error("The sample failed quality control and must be recorded again");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
   const audioExt = extension(audioMime, "audio");
   if (!audioExt) throw new Error("Unsupported audio format");
@@ -149,6 +160,8 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const imagePath = folderPath + "/espectrograma.png";
   const audioPath = folderPath + "/audio_original." + audioExt;
   const metadataPath = folderPath + "/informacion_muestra.json";
+  const processedAudioPath = folderPath + "/audio_procesado.wav";
+  const processedImagePath = folderPath + "/espectrograma_procesado.png";
   const metadata = {
     sample_id: id,
     source_capture_id: captureId,
@@ -168,6 +181,10 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     audio_file: "audio_original." + audioExt,
     spectrogram_file: "espectrograma.png",
     technical_metadata: technical,
+    processing_metadata: processing,
+    quality_status: quality.status,
+    processed_audio_file: "audio_procesado.wav",
+    processed_spectrogram_file: "espectrograma_procesado.png",
   };
   const imageBucket = admin.storage.from("caps-spectrograms");
   const audioBucket = admin.storage.from("caps-audio");
@@ -182,6 +199,12 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const audioUpload = await audioBucket.upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
   if (audioUpload.error) { await cleanup(); throw audioUpload.error; }
   uploaded.push({ bucket: audioBucket, path: audioPath });
+  const processedAudioUpload = await audioBucket.upload(processedAudioPath, await processedAudio.arrayBuffer(), { contentType: "audio/wav", upsert: false });
+  if (processedAudioUpload.error) { await cleanup(); throw processedAudioUpload.error; }
+  uploaded.push({ bucket: audioBucket, path: processedAudioPath });
+  const processedImageUpload = await imageBucket.upload(processedImagePath, await processedImage.arrayBuffer(), { contentType: "image/png", upsert: false });
+  if (processedImageUpload.error) { await cleanup(); throw processedImageUpload.error; }
+  uploaded.push({ bucket: imageBucket, path: processedImagePath });
   const metadataUpload = await metadataBucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
   if (metadataUpload.error) { await cleanup(); throw metadataUpload.error; }
   uploaded.push({ bucket: metadataBucket, path: metadataPath });
@@ -198,6 +221,10 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     folder_path: folderPath,
     metadata_path: metadataPath,
     technical_metadata: technical,
+    processing_metadata: processing,
+    quality_status: quality.status,
+    processed_audio_path: processedAudioPath,
+    processed_spectrogram_path: processedImagePath,
     captured_at: capturedAt,
     capture_source: "school_portal",
     duration_ms: durationMs,
@@ -215,13 +242,15 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
 
 async function withSignedModelUrls(admin: ReturnType<typeof createClient>, model: Record<string, unknown>) {
   const bucket = admin.storage.from("caps-models");
-  const [audio, image, metadata] = await Promise.all([
+  const [audio, image, metadata, processedAudio, processedImage] = await Promise.all([
     bucket.createSignedUrl(String(model.audio_path), 1800),
     bucket.createSignedUrl(String(model.spectrogram_path), 1800),
     bucket.createSignedUrl(String(model.metadata_path), 1800, { download: "informacion_modelo.json" }),
+    model.processed_audio_path ? bucket.createSignedUrl(String(model.processed_audio_path), 1800) : Promise.resolve({ data: { signedUrl: null }, error: null }),
+    model.processed_spectrogram_path ? bucket.createSignedUrl(String(model.processed_spectrogram_path), 1800) : Promise.resolve({ data: { signedUrl: null }, error: null }),
   ]);
-  if (audio.error || image.error || metadata.error) throw new Error("Could not sign official model files");
-  return { ...model, audio_url: audio.data.signedUrl, spectrogram_url: image.data.signedUrl, metadata_url: metadata.data.signedUrl };
+  if (audio.error || image.error || metadata.error || processedAudio.error || processedImage.error) throw new Error("Could not sign official model files");
+  return { ...model, audio_url: audio.data.signedUrl, spectrogram_url: image.data.signedUrl, metadata_url: metadata.data.signedUrl, processed_audio_url: processedAudio.data.signedUrl, processed_spectrogram_url: processedImage.data.signedUrl };
 }
 async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: FormData) {
   const category = String(form.get("category") ?? "").trim();
@@ -232,6 +261,9 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const capturedAtRaw = String(form.get("captured_at") ?? "").trim();
   const audio = form.get("audio");
   const image = form.get("spectrogram");
+  const processedAudio = form.get("processed_audio");
+  const processedImage = form.get("processed_spectrogram");
+  const rawProcessing = String(form.get("processing_metadata") ?? "{}");
   const allowed = {
     vocales: ["ɪ","e","æ","ʌ","ɒ","ʊ","ə","iː","ɑː","ɔː","uː","ɜː"],
     diptongos: ["eɪ","aɪ","ɔɪ","əʊ","aʊ","ɪə","eə","ʊə"],
@@ -242,8 +274,14 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   }
   if (!/^[\p{L}\p{N}_ -]{1,80}$/u.test(folderName)) throw new Error("Invalid model folder name");
   if (durationMs !== 1200) throw new Error("Official model captures must be exactly 1200 ms");
-  if (!(audio instanceof File) || !(image instanceof File)) throw new Error("Both audio and spectrogram files are required");
-  if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
+  if (!(audio instanceof File) || !(image instanceof File) || !(processedAudio instanceof File) || !(processedImage instanceof File)) throw new Error("Original and processed audio/spectrogram files are required");
+  if (image.type.toLowerCase() !== "image/png" || processedImage.type.toLowerCase() !== "image/png") throw new Error("Both spectrogram files must be PNG images");
+  if (mimeBase(processedAudio.type) !== "audio/wav") throw new Error("Processed audio must be WAV");
+  let processing: Record<string, unknown>;
+  try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
+  const quality = processing?.quality as Record<string, unknown> | undefined;
+  if (!processing || typeof processing !== "object" || Array.isArray(processing) || !quality || !["accepted","recoverable","repeat"].includes(String(quality.status))) throw new Error("Missing acoustic cleaning quality report");
+  if (quality.status === "repeat") throw new Error("The model capture failed quality control and must be repeated");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
   const audioExt = extension(audioMime, "audio");
   if (!audioExt) throw new Error("Unsupported audio format");
@@ -266,6 +304,8 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const audioPath = folderPath + "/audio_oficial." + audioExt;
   const imagePath = folderPath + "/espectrograma.png";
   const metadataPath = folderPath + "/informacion_modelo.json";
+  const processedAudioPath = folderPath + "/audio_procesado.wav";
+  const processedImagePath = folderPath + "/espectrograma_procesado.png";
   const metadata = {
     model_id: id,
     category,
@@ -280,6 +320,10 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     duration_ms: durationMs,
     audio_file: "audio_oficial." + audioExt,
     spectrogram_file: "espectrograma.png",
+    processing_metadata: processing,
+    quality_status: quality.status,
+    processed_audio_file: "audio_procesado.wav",
+    processed_spectrogram_file: "espectrograma_procesado.png",
   };
   const bucket = admin.storage.from("caps-models");
   const uploaded: string[] = [];
@@ -289,6 +333,12 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const imageUpload = await bucket.upload(imagePath, await image.arrayBuffer(), { contentType: "image/png", upsert: false });
   if (imageUpload.error) { await bucket.remove(uploaded); throw imageUpload.error; }
   uploaded.push(imagePath);
+  const processedAudioUpload = await bucket.upload(processedAudioPath, await processedAudio.arrayBuffer(), { contentType: "audio/wav", upsert: false });
+  if (processedAudioUpload.error) { await bucket.remove(uploaded); throw processedAudioUpload.error; }
+  uploaded.push(processedAudioPath);
+  const processedImageUpload = await bucket.upload(processedImagePath, await processedImage.arrayBuffer(), { contentType: "image/png", upsert: false });
+  if (processedImageUpload.error) { await bucket.remove(uploaded); throw processedImageUpload.error; }
+  uploaded.push(processedImagePath);
   const metadataUpload = await bucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
   if (metadataUpload.error) { await bucket.remove(uploaded); throw metadataUpload.error; }
   uploaded.push(metadataPath);
@@ -296,6 +346,8 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     id, category, phoneme, folder_name: folderName, folder_path: folderPath,
     audio_path: audioPath, spectrogram_path: imagePath, metadata_path: metadataPath,
     duration_ms: durationMs, audio_mime_type: audioMime, spectrogram_mime_type: "image/png",
+    processed_audio_path: processedAudioPath, processed_spectrogram_path: processedImagePath,
+    processing_metadata: processing, quality_status: quality.status,
     researcher_name: researcher || null, captured_at: capturedAt
   }).select("*").single();
   if (error) { await bucket.remove(uploaded); throw error; }
