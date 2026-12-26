@@ -229,7 +229,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
         <div id="modelFolders" class="model-groups"><div class="model-empty">Loading official models...</div></div>
         <section id="modelCaptureShell" class="capture-shell" hidden>
           <div class="capture-shell-head"><strong>CAPTURA SINCRONIZADA · MODELO OFICIAL</strong><button class="model-modal-close" id="closeModelCapture" type="button">Cerrar captura</button></div>
-          <iframe id="modelSpectrogramFrame" class="capture-frame" title="Laboratorio de espectrograma para modelos oficiales" src="https://juanvalenzuelaperu-jv.github.io/escueladeinglesyfoneticaclinica/spectrogram/?caps-cleaner=20261226.9" allow="microphone"></iframe>
+          <iframe id="modelSpectrogramFrame" class="capture-frame" title="Laboratorio de espectrograma para modelos oficiales" src="https://juanvalenzuelaperu-jv.github.io/escueladeinglesyfoneticaclinica/spectrogram/?caps-cleaner=20261226.10" allow="microphone"></iframe>
           <div class="capture-controls">
             <div id="modelCountdown" class="capture-countdown" aria-live="assertive">3</div>
             <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.2 s</button>
@@ -252,7 +252,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
           <div><h3>Laboratorio de superposición fonética</h3><p>Comparación de una muestra de alumno con un modelo oficial del mismo fonema.</p></div>
           <button class="btn btn-quiet" id="overlayRefreshButton" type="button">ACTUALIZAR ARCHIVO</button>
         </div>
-        <p class="overlay-intro">Selecciona el fonema y después sus dos registros. La comparación utiliza los espectrogramas depurados cuando están disponibles; los originales permanecen intactos en la bóveda.</p>
+        <p class="overlay-intro">Selecciona el fonema y después sus dos registros. Cada espectrograma se reconstruye desde el audio delimitado, sin filtros ni alteraciones de la señal.</p>
         <div class="overlay-controls">
           <div class="overlay-field"><label for="overlayPhoneme">Fonema</label><select id="overlayPhoneme"><option value="">Selecciona un fonema disponible</option></select></div>
           <div class="overlay-field"><label for="overlayModel">Modelo oficial</label><select id="overlayModel" disabled><option value="">Selecciona un fonema primero</option></select></div>
@@ -282,7 +282,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" controls preload="none"></audio><button class="btn btn-quiet" id="overlayPlayStudentSegment" type="button" style="margin-top:8px">REPRODUCIR SEGMENTO</button></div>
           </div>
           <div class="overlay-field" style="margin-top:12px">
-            <label>Segmento de escucha y análisis (la captura original permanece completa)</label>
+            <label>Segmento de escucha</label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
               <label>Inicio <input id="overlaySegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label>
               <label>Fin <input id="overlaySegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label>
@@ -417,10 +417,10 @@ function createSampleCard(record) {
   const links = document.createElement("div"); links.className = "file-actions";
   const audioDownload = document.createElement("a");
   audioDownload.href = record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
-  audioDownload.textContent = "Open original audio";
+  audioDownload.textContent = "Open selected audio";
   const imageDownload = document.createElement("a");
   imageDownload.href = record.spectrogram_url; imageDownload.target = "_blank"; imageDownload.rel = "noopener noreferrer";
-  imageDownload.textContent = "Open spectrogram image";
+  imageDownload.textContent = "Open selected spectrogram";
   links.append(audioDownload, imageDownload);
   if(record.processed_audio_url){
     const cleanedAudio=document.createElement("a");cleanedAudio.href=record.processed_audio_url;cleanedAudio.target="_blank";cleanedAudio.rel="noopener noreferrer";cleanedAudio.textContent="Open processed audio";
