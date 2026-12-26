@@ -628,6 +628,7 @@ function showModelDetails(model) {
     ["Formato de audio",model.audio_mime_type],
     ["Estado","Modelo oficial CAPS"],
     ["Control de calidad",String(model.quality_status || "No disponible").toUpperCase()],
+    ["Segmento de análisis",model.processing_metadata?.selectedSegment ? model.processing_metadata.selectedSegment.startMs+"–"+model.processing_metadata.selectedSegment.endMs+" ms" : "Captura completa"],
     ["Identificador",model.id]
   ];
   values.forEach(([key,value]) => {
