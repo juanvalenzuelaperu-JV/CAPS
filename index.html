@@ -279,8 +279,16 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">ESCALA</span></div>
           </div>
           <div class="overlay-audio">
-            <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" controls preload="none"></audio></div>
-            <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" controls preload="none"></audio></div>
+            <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" controls preload="none"></audio><button class="btn btn-quiet" id="overlayPlayModelSegment" type="button" style="margin-top:8px">REPRODUCIR SEGMENTO</button></div>
+            <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" controls preload="none"></audio><button class="btn btn-quiet" id="overlayPlayStudentSegment" type="button" style="margin-top:8px">REPRODUCIR SEGMENTO</button></div>
+          </div>
+          <div class="overlay-field" style="margin-top:12px">
+            <label>Segmento de escucha y análisis (la captura original permanece completa)</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <label>Inicio <input id="overlaySegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label>
+              <label>Fin <input id="overlaySegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label>
+            </div>
+            <div id="overlaySegmentLabel" style="font-size:11px;color:var(--gold);margin-top:6px">0–1200 ms</div>
           </div>
         </div>
       </section>
@@ -1048,6 +1056,27 @@ function overlayCompatibility(model,sample){
  }
  return {ok:true,legacy:true,text:"Advertencia: uno o ambos registros son anteriores al informe de calibración compartido. La duración coincide ("+(model.duration_ms||"desconocida")+" ms), pero la equivalencia exacta de FFT y escala frecuencial no puede verificarse. Interpreta esta superposición como exploratoria."};
 }
+const overlaySegmentStart=document.getElementById("overlaySegmentStart");
+const overlaySegmentEnd=document.getElementById("overlaySegmentEnd");
+const overlaySegmentLabel=document.getElementById("overlaySegmentLabel");
+function overlayUpdateSegmentLabel(){overlaySegmentLabel.textContent=Number(overlaySegmentStart.value)+"–"+Number(overlaySegmentEnd.value)+" ms · segmento de escucha; línea temporal completa conservada";}
+function overlayPlaySegment(audio){
+ const start=Number(overlaySegmentStart.value)/1000,end=Number(overlaySegmentEnd.value)/1000;
+ if(!audio.src)return;
+ audio.pause();audio.currentTime=start;
+ const stop=()=>{if(audio.currentTime>=end){audio.pause();audio.removeEventListener("timeupdate",stop);}};
+ audio.addEventListener("timeupdate",stop);audio.play().catch(()=>overlaySetStatus("El navegador no permitió reproducir el audio. Pulsa el control de reproducción directamente.",true));
+}
+overlaySegmentStart.addEventListener("input",()=>{
+ if(Number(overlaySegmentStart.value)>Number(overlaySegmentEnd.value)-80)overlaySegmentEnd.value=String(Number(overlaySegmentStart.value)+80);
+ overlayUpdateSegmentLabel();
+});
+overlaySegmentEnd.addEventListener("input",()=>{
+ if(Number(overlaySegmentEnd.value)<Number(overlaySegmentStart.value)+80)overlaySegmentStart.value=String(Number(overlaySegmentEnd.value)-80);
+ overlayUpdateSegmentLabel();
+});
+document.getElementById("overlayPlayModelSegment").addEventListener("click",()=>overlayPlaySegment(overlayModelAudio));
+document.getElementById("overlayPlayStudentSegment").addEventListener("click",()=>overlayPlaySegment(overlayStudentAudio));
 function overlaySetMode(mode){
  overlayMode=mode;overlayStage.className="overlay-stage mode-"+mode;
  document.querySelectorAll("[data-overlay-mode]").forEach(b=>b.classList.toggle("active",b.dataset.overlayMode===mode));
@@ -1078,6 +1107,9 @@ function overlayRender(){
  overlayModelImage.src=modelImage;overlayStudentImage.src=studentImage;
  overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
  overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
+ const segmentDuration=Math.min(Number(model.duration_ms||1200),Number(sample.duration_ms||1200));
+ overlaySegmentStart.max=String(Math.max(0,segmentDuration-80));overlaySegmentEnd.max=String(segmentDuration);
+ overlaySegmentStart.value="0";overlaySegmentEnd.value=String(segmentDuration);overlayUpdateSegmentLabel();
  const opacity=Number(document.getElementById("overlayOpacity").value)/100;
  overlayStudentImage.style.opacity=String(opacity);
  document.getElementById("overlayModelTag").textContent="CAPS · "+(model.processed_spectrogram_url?"DEPURADO":"ORIGINAL");
