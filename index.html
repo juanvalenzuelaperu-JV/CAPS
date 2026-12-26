@@ -1075,7 +1075,6 @@ function overlayRender(){
  overlaySetStatus(compatibility.text+(compatibility.legacy?"":" Se muestran copias de visualización; los archivos originales de la bóveda no se modifican."));
 }
 document.getElementById("overlayTab").addEventListener("click",()=>{setVaultTab("overlay");overlayRefreshPhonemes();});
-const originalSetVaultTab=setVaultTab;
 setVaultTab=function(tab){
  const overlay=tab==="overlay",models=tab==="models",samples=tab==="samples";
  document.getElementById("samplesTab").classList.toggle("active",samples);
@@ -1090,8 +1089,6 @@ setVaultTab=function(tab){
  if(models)loadModels();
  if(overlay)overlayRefreshPhonemes();
 };
-document.getElementById("samplesTab").addEventListener("click",()=>setVaultTab("samples"));
-document.getElementById("modelsTab").addEventListener("click",()=>setVaultTab("models"));
 overlayPhoneme.addEventListener("change",overlayOnPhonemeChange);
 overlayModelSelect.addEventListener("change",overlayRender);
 overlaySampleSelect.addEventListener("change",overlayRender);
