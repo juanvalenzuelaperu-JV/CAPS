@@ -681,6 +681,7 @@ const BRITISH_IPA = {
 const MODEL_CATEGORY_LABELS = { vocales:"Vocales", diptongos:"Diptongos", consonantes:"Consonantes" };
 const MODEL_CATEGORY_PREFIX = { vocales:"VOWEL", diptongos:"DIPHTHONG", consonantes:"CONSONANT" };
 let allModels = [];
+let activeModelForDetails = null;
 let selectedModelCategory = "";
 let selectedModelPhoneme = "";
 let pendingModelCapture = null;
