@@ -180,7 +180,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 <section class="hero" id="top"><div class="wrap">
   <div class="eyebrow">Center for Applied Phonetics</div>
   <h1>Voice evidence, <span>carefully preserved.</span></h1>
-  <p>CAPS is the secure repository for acoustic research samples. Each record stores the selected voice segment, the spectrogram calculated from that exact segment, and its research metadata.</p>
+  <p>CAPS is the secure repository for acoustic research samples. Each record preserves the full source audio, the selected voice segment, one spectrogram calculated from that exact segment, and its research metadata.</p>
   <div class="hero-note">Student research samples continue to arrive through the authorized school connection. Official British English IPA models are recorded and stored separately inside CAPS.</div>
 </div></section>
 
@@ -306,7 +306,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <div class="model-field"><div id="selectedModelPhoneme" class="model-selected">Todavía no ha seleccionado un fonema.</div></div>
     <div class="model-field"><label for="modelFolderName">Nombre de la carpeta</label><input id="modelFolderName" maxlength="80" autocomplete="off" placeholder="Se genera al seleccionar el fonema"></div>
     <div class="model-field"><label for="modelResearcherName">Investigador (opcional)</label><input id="modelResearcherName" maxlength="120" autocomplete="name" placeholder="Nombre del investigador"></div>
-    <div class="model-field"><label>Contenido de la carpeta</label><div class="model-file-list"><span>✓ Audio vocal delimitado, sin filtros</span><span>✓ Espectrograma calculado del mismo intervalo</span><span>✓ informacion_modelo.json · fecha, hora, investigador y parámetros</span></div></div>
+    <div class="model-field"><label>Contenido de la carpeta</label><div class="model-file-list"><span>✓ Audio fuente original conservado</span><span>✓ Audio vocal delimitado, sin filtros</span><span>✓ Un espectrograma del mismo intervalo</span><span>✓ informacion_modelo.json · fecha, hora, investigador y parámetros</span></div></div>
     <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="saveModelModal" type="button">CANCELAR</button><button class="btn btn-gold" id="createModelFolderButton" type="button" disabled>CREAR CARPETA Y GUARDAR</button></div>
     <div class="message" id="saveModelMessage" role="status" aria-live="polite"></div>
   </div>
@@ -947,7 +947,7 @@ document.getElementById("createModelFolderButton").addEventListener("click",asyn
     return;
   }
   button.disabled=true;button.textContent="GUARDANDO…";
-  message(document.getElementById("saveModelMessage"),"Creando la carpeta privada y guardando los tres archivos…");
+  message(document.getElementById("saveModelMessage"),"Creando la carpeta privada y guardando los cuatro archivos…");
   try{
     const form=new FormData();
     form.append("category",selectedModelCategory);
