@@ -426,9 +426,9 @@ Deno.serve(async (req: Request) => {
 
       const input = body.profile && typeof body.profile === "object" && !Array.isArray(body.profile) ? body.profile : {};
       const value = (key: string, max: number) => typeof input[key] === "string" ? input[key].trim().slice(0, max) : "";
-      const numberValue = (key: string, optional = false) => {
+      const numberValue = (key: string) => {
         const raw = input[key];
-        if ((raw === "" || raw === null || raw === undefined) && optional) return null;
+        if (raw === "" || raw === null || raw === undefined) return null;
         const parsed = Number(raw);
         return Number.isFinite(parsed) ? parsed : null;
       };
@@ -448,7 +448,7 @@ Deno.serve(async (req: Request) => {
         current_city: value("currentCity", 160),
         years_in_current_city: numberValue("yearsInCurrentCity"),
         previous_city: value("previousCity", 160) || null,
-        years_in_previous_city: numberValue("yearsInPreviousCity", true),
+        years_in_previous_city: numberValue("yearsInPreviousCity"),
         father_city_of_birth: value("fatherCityOfBirth", 160),
         father_years_in_birth_city: numberValue("fatherYearsInBirthCity"),
         father_languages_exposed: value("fatherLanguagesExposed", 500),
