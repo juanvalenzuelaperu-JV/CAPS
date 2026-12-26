@@ -1116,7 +1116,7 @@ async function overlayRender(){
   const [modelResult,sampleResult]=await Promise.all([overlayCalibratedImage(model,"modelo CAPS"),overlayCalibratedImage(sample,"muestra del alumno")]);
   if(sequence!==overlayRenderSequence)return;
   const ma=modelResult.metadata?.spectrogram||{},sa=sampleResult.metadata?.spectrogram||{};
-  const calibrationKeys=["fftSize","minimumFrequencyHz","maximumFrequencyHz","frequencyScale","widthPx","heightPx"];
+  const calibrationKeys=["sampleRateHz","fftSize","minimumFrequencyHz","maximumFrequencyHz","frequencyScale","widthPx","heightPx"];
   const calibrationMismatch=calibrationKeys.filter(key=>ma[key]!==sa[key]);
   if(calibrationMismatch.length)throw new Error("Los audios tienen parámetros de muestreo incompatibles ("+calibrationMismatch.join(", ")+"). No se forzará una alineación que pueda falsear las diferencias.");
   overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
