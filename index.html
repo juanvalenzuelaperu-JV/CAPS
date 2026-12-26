@@ -180,13 +180,13 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 <section class="hero" id="top"><div class="wrap">
   <div class="eyebrow">Center for Applied Phonetics</div>
   <h1>Voice evidence, <span>carefully preserved.</span></h1>
-  <p>CAPS is the secure repository for acoustic research samples. Each record keeps an original voice recording paired with its corresponding spectrogram image and research metadata.</p>
+  <p>CAPS is the secure repository for acoustic research samples. Each record stores the selected voice segment, the spectrogram calculated from that exact segment, and its research metadata.</p>
   <div class="hero-note">Student research samples continue to arrive through the authorized school connection. Official British English IPA models are recorded and stored separately inside CAPS.</div>
 </div></section>
 
 <main class="wrap">
   <div class="section-top">
-    <div><div class="eyebrow">Restricted collection</div><h2>Research Vault</h2><p>Listen to the original recording and inspect its spectrogram in the same record.</p></div>
+    <div><div class="eyebrow">Restricted collection</div><h2>Research Vault</h2><p>Listen to the selected voice segment and inspect its matching spectrogram.</p></div>
   </div>
 
   <section class="lock-shell" aria-label="Private research repository">
@@ -235,7 +235,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.2 s</button>
             <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">Se sugerirán los límites de voz; podrá ajustarlos y revisar el audio con su espectrograma antes de guardar.</div>
             <div id="modelCapturePreview" class="capture-preview">
-              <div class="capture-status">AUDIO DE LA MUESTRA DELIMITADA</div><audio id="modelPreviewAudio" controls preload="metadata" style="display:none"></audio><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio delimitado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma depurado" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
+              <div class="capture-status">AUDIO DE LA MUESTRA DELIMITADA</div><audio id="modelPreviewAudio" controls preload="metadata" style="display:none"></audio><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio delimitado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma del segmento vocal" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
               <div id="modelSegmentControls" class="capture-status"><strong>DELIMITACIÓN DEL SEGMENTO VOCAL</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><label>Inicio <input id="modelSegmentStart" type="range" min="0" max="1180" step="1" value="0" style="width:100%"></label><label>Fin <input id="modelSegmentEnd" type="range" min="20" max="1200" step="1" value="1200" style="width:100%"></label></div><div id="modelSegmentValue" style="color:#f4d38a">Intervalo sugerido por actividad vocal; ajustable</div></div>
               <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
@@ -412,7 +412,7 @@ function createSampleCard(record) {
   if (record.notes) { const p = document.createElement("p"); p.textContent = record.notes; body.appendChild(p); }
   const audio = document.createElement("audio");
   audio.controls = true; audio.preload = "none"; audio.src = record.audio_url;
-  audio.setAttribute("aria-label", "Original voice recording for " + safeText(record.title));
+  audio.setAttribute("aria-label", "Selected voice segment for " + safeText(record.title));
   body.appendChild(audio);
   const links = document.createElement("div"); links.className = "file-actions";
   const audioDownload = document.createElement("a");
@@ -1096,7 +1096,7 @@ async function overlayRender(){
  if(!compatibility.ok){overlayClearMedia();overlayWorkspace.hidden=true;overlaySetStatus(compatibility.text,true);return;}
  const modelAudio=model.processed_audio_url||model.audio_url;
  const sampleAudio=sample.processed_audio_url||sample.audio_url;
- if(!modelAudio||!sampleAudio){overlayWorkspace.hidden=true;overlaySetStatus("Falta el audio original o procesado de uno de los registros. No se puede reconstruir una imagen calibrada.",true);return;}
+ if(!modelAudio||!sampleAudio){overlayWorkspace.hidden=true;overlaySetStatus("Falta el audio delimitado de uno de los registros. No se puede reconstruir una imagen calibrada.",true);return;}
  overlayWorkspace.hidden=true;
  overlaySetStatus("Depurando ambos audios y reconstruyendo los espectrogramas con la misma calibración…");
  try{
@@ -1113,7 +1113,7 @@ async function overlayRender(){
    overlayWorkspace.hidden=true;overlaySetStatus("La reconstrucción no produjo el formato calibrado esperado (1200 × 512 px). No se realizará una superposición deformada.",true);return;
   }
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
-  overlaySetStatus(compatibility.text+" Ambas imágenes fueron reconstruidas desde el audio, sin estirar ni deformar las imágenes originales.");
+  overlaySetStatus(compatibility.text+" Ambas imágenes fueron reconstruidas desde el audio y mantienen el eje temporal común sin estiramiento.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
   const segmentDuration=1200;
