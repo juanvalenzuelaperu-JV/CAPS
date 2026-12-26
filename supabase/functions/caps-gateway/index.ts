@@ -480,8 +480,7 @@ Deno.serve(async (req: Request) => {
 
     const secret = Deno.env.get("CAPS_ACCESS_KEY");
     if (!secret) return json({ error: "La autenticación de CAPS no está configurada." }, 503, origin);
-    const actionBody = body;
-    const action = typeof actionBody.action === "string" ? actionBody.action : "";
+
 
     if (action === "login") {
       const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown").slice(0, 100);
