@@ -204,7 +204,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
           <iframe id="modelSpectrogramFrame" class="capture-frame" title="Laboratorio de espectrograma para modelos oficiales" src="https://juanvalenzuelaperu-jv.github.io/escueladeinglesyfoneticaclinica/spectrogram/" allow="microphone"></iframe>
           <div class="capture-controls">
             <div id="modelCountdown" class="capture-countdown" aria-live="assertive">3</div>
-            <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.5 s</button>
+            <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.2 s</button>
             <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">La grabación y el espectrograma se prepararán juntos. No se enviará nada hasta guardar el modelo.</div>
             <div id="modelCapturePreview" class="capture-preview">
               <audio id="modelPreviewAudio" controls preload="metadata"></audio>
@@ -629,7 +629,7 @@ function setModelCaptureBusy(value) {
   modelCaptureBusy=value;
   const button=document.getElementById("captureOfficialButton");
   button.disabled=value;
-  button.textContent=value?"PREPARANDO CAPTURA…":"CAPTURAR MODELO · 1.5 s";
+  button.textContent=value?"PREPARANDO CAPTURA…":"CAPTURAR MODELO · 1.2 s";
 }
 function clearOfficialSpectrogram(spec) {
   const view=spec?.analyserView, gl=view?.gl;
@@ -703,12 +703,12 @@ async function captureOfficialModel() {
     setModelCaptureStatus("Grabando audio y generando el espectrograma oficial…");
     recorder.start();
     spec.startRender();
-    await new Promise(resolve=>setTimeout(resolve,1500));
+    await new Promise(resolve=>setTimeout(resolve,1200));
     spec.stopRender();
     const imageReady=officialSpectrogramBlob(modelFrame);
     recorder.stop();
     const [audioBlob,imageBlob]=await Promise.all([audioReady,imageReady]);
-    pendingModelCapture={audioBlob,imageBlob,durationMs:1500,capturedAt:new Date().toISOString()};
+    pendingModelCapture={audioBlob,imageBlob,durationMs:1200,capturedAt:new Date().toISOString()};
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
     modelCapturePreview.style.display="flex";
