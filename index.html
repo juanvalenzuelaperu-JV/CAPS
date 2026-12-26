@@ -201,14 +201,14 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
         <div id="modelFolders" class="model-groups"><div class="model-empty">Loading official models...</div></div>
         <section id="modelCaptureShell" class="capture-shell" hidden>
           <div class="capture-shell-head"><strong>CAPTURA SINCRONIZADA · MODELO OFICIAL</strong><button class="model-modal-close" id="closeModelCapture" type="button">Cerrar captura</button></div>
-          <iframe id="modelSpectrogramFrame" class="capture-frame" title="Laboratorio de espectrograma para modelos oficiales" src="https://juanvalenzuelaperu-jv.github.io/escueladeinglesyfoneticaclinica/spectrogram/" allow="microphone"></iframe>
+          <iframe id="modelSpectrogramFrame" class="capture-frame" title="Laboratorio de espectrograma para modelos oficiales" src="https://juanvalenzuelaperu-jv.github.io/escueladeinglesyfoneticaclinica/spectrogram/?caps-cleaner=20261226.1" allow="microphone"></iframe>
           <div class="capture-controls">
             <div id="modelCountdown" class="capture-countdown" aria-live="assertive">3</div>
             <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.2 s</button>
             <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">La grabación y el espectrograma se prepararán juntos. No se enviará nada hasta guardar el modelo.</div>
             <div id="modelCapturePreview" class="capture-preview">
-              <audio id="modelPreviewAudio" controls preload="metadata"></audio>
-              <audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio>
+              <div class="capture-status">AUDIO ORIGINAL</div><audio id="modelPreviewAudio" controls preload="metadata"></audio>
+              <div class="capture-status">AUDIO DEPURADO</div><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio>
               <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
                 <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
