@@ -683,7 +683,7 @@ function showModelDetails(model) {
   }
   if(model.processed_spectrogram_url){
     const cleanedImageTitle=document.createElement("p");cleanedImageTitle.textContent="Espectrograma depurado";cleanedImageTitle.style.cssText="font-size:11px;color:var(--muted);margin:12px 0 5px";
-    const cleanedImage=document.createElement("img");cleanedImage.src=model.processed_spectrogram_url;cleanedImage.alt="Espectrograma depurado oficial";cleanedImage.style.cssText="display:block;width:100%;height:auto;border-radius:8px";
+    const cleanedImage=document.createElement("img");cleanedImage.src=model.processed_spectrogram_url;cleanedImage.alt="Espectrograma del segmento vocal oficial";cleanedImage.style.cssText="display:block;width:100%;height:auto;border-radius:8px";
     files.append(cleanedImageTitle,cleanedImage);
   }
   files.append(metadataLink);
@@ -756,7 +756,7 @@ async function reprocessOfficialModelSegment() {
     modelPreviewUrl=URL.createObjectURL(pendingModelCapture.audioBlob);modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
     modelProcessedSpectrogramUrl=URL.createObjectURL(cleaned.processedSpectrogram);modelProcessedSpectrogramPreview.src=modelProcessedSpectrogramUrl;
-    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ")+" · Señal sin filtros; solo delimitación temporal."+" · Reducción de ruido "+(cleaned.metadata.noiseReduction.applied?"aplicada (≤3 dB)":"no aplicada para proteger rasgos fonéticos");
+    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ")+" · Señal sin filtros; solo delimitación temporal.";
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
     pendingModelCapture.durationMs=cleaned.metadata.durationMs;
@@ -780,20 +780,6 @@ function clearOfficialSpectrogram(spec) {
   gl.bindTexture(gl.TEXTURE_2D,view.texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.ALPHA,view.freqByteData.length,view.TEXTURE_HEIGHT,0,gl.ALPHA,gl.UNSIGNED_BYTE,zeros);
   view.yoffset=0;
-}
-function officialSpectrogramBlob(frame) {
-  const source=frame.contentDocument?.getElementById("spectrogram");
-  if(!source?.width || !source?.height) return Promise.reject(new Error("El espectrograma todavía no está listo."));
-  const scale=Math.min(1,1280/source.width);
-  const canvas=document.createElement("canvas");
-  canvas.width=Math.max(1,Math.round(source.width*scale));
-  canvas.height=Math.max(1,Math.round(source.height*scale));
-  const ctx=canvas.getContext("2d");
-  if(!ctx) return Promise.reject(new Error("No se pudo preparar la imagen PNG."));
-  try { ctx.drawImage(source,0,0,canvas.width,canvas.height); }
-  catch { return Promise.reject(new Error("No se pudo leer el espectrograma del laboratorio."));
-  }
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("No se pudo generar el PNG.")),"image/png"));
 }
 async function waitForOfficialSpectrogram() {
   const start=Date.now();
@@ -864,7 +850,7 @@ async function captureOfficialModel() {
     modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
     modelProcessedSpectrogramUrl=URL.createObjectURL(cleaned.processedSpectrogram);
     modelProcessedSpectrogramPreview.src=modelProcessedSpectrogramUrl;
-    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ");
+    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ")+" · Señal sin filtros; solo delimitación temporal.";
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
     modelCapturePreview.style.display="flex";
