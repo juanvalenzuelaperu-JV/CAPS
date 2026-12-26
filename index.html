@@ -139,6 +139,32 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .model-properties dt{color:var(--muted)}.model-properties dd{color:var(--white);margin:0}
 @media(max-width:650px){.model-modal-card{padding:16px}.model-category-row{grid-template-columns:1fr}.capture-frame{height:300px}.model-detail-layout{grid-template-columns:1fr}.model-properties{grid-template-columns:110px 1fr}.model-bank-head .btn{width:100%}}
 
+
+/* PHONETIC OVERLAY LAB */
+.overlay-intro{margin:0 0 18px;color:var(--muted);font-size:12px;max-width:850px}
+.overlay-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.overlay-field{background:rgba(4,13,24,.34);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.overlay-field label{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.overlay-field select{width:100%;padding:11px;background:#091523;border:1px solid var(--line);border-radius:6px;color:var(--white);min-width:0}
+.overlay-stage-wrap{background:#050d17;border:1px solid rgba(217,182,107,.35);border-radius:10px;padding:12px;margin-top:14px}
+.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#02070d;border-radius:6px;isolation:isolate}
+.overlay-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.overlay-stage .overlay-student{opacity:.5}
+.overlay-stage.mode-model .overlay-student{display:none}
+.overlay-stage.mode-student .overlay-model{display:none}
+.overlay-stage.mode-difference .overlay-student{opacity:1;mix-blend-mode:difference}
+.overlay-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.overlay-toolbar .btn{padding:9px 12px}
+.overlay-toolbar .btn.active{background:var(--gold);color:#101827;border-color:var(--gold)}
+.overlay-opacity{display:flex;align-items:center;gap:12px;flex:1;min-width:220px;color:var(--muted);font-size:11px}
+.overlay-opacity input{width:100%;accent-color:var(--gold)}
+.overlay-status{padding:12px 14px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:11px;line-height:1.6;margin:12px 0}
+.overlay-audio{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.overlay-audio>div{padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(4,13,24,.25)}
+.overlay-audio strong{display:block;font-size:10px;color:var(--gold);letter-spacing:1px;margin-bottom:7px}
+.overlay-audio audio{width:100%;height:36px}
+.overlay-empty{padding:22px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:700px){.overlay-controls{grid-template-columns:1fr}.overlay-audio{grid-template-columns:1fr}.overlay-stage-wrap{padding:6px}}
 </style>
 </head>
 <body>
@@ -182,6 +208,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
       <div class="vault-tabs" role="tablist" aria-label="CAPS collections">
         <button class="vault-tab active" id="samplesTab" type="button" role="tab" aria-selected="true">MUESTRAS DE ALUMNOS</button>
         <button class="vault-tab" id="modelsTab" type="button" role="tab" aria-selected="false">BANCO DE MODELOS</button>
+        <button class="vault-tab" id="overlayTab" type="button" role="tab" aria-selected="false">SUPERPOSICIÓN</button>
       </div>
       <section id="samplesView" class="vault-tab-panel active">
       <div class="stats">
@@ -219,6 +246,39 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             </div>
           </div>
         </section>
+      </section>
+      <section id="overlayView" class="vault-tab-panel">
+        <div class="model-bank-head">
+          <div><h3>Laboratorio de superposición fonética</h3><p>Comparación de una muestra de alumno con un modelo oficial del mismo fonema.</p></div>
+          <button class="btn btn-quiet" id="overlayRefreshButton" type="button">ACTUALIZAR ARCHIVO</button>
+        </div>
+        <p class="overlay-intro">Selecciona el fonema y después sus dos registros. La comparación utiliza los espectrogramas depurados cuando están disponibles; los originales permanecen intactos en la bóveda.</p>
+        <div class="overlay-controls">
+          <div class="overlay-field"><label for="overlayPhoneme">Fonema</label><select id="overlayPhoneme"><option value="">Selecciona un fonema disponible</option></select></div>
+          <div class="overlay-field"><label for="overlayModel">Modelo oficial</label><select id="overlayModel" disabled><option value="">Selecciona un fonema primero</option></select></div>
+          <div class="overlay-field"><label for="overlaySample">Muestra del alumno</label><select id="overlaySample" disabled><option value="">Selecciona un fonema primero</option></select></div>
+        </div>
+        <div id="overlayStatus" class="overlay-status" role="status" aria-live="polite">Elige un fonema que tenga al menos un modelo oficial y una muestra de alumno.</div>
+        <div id="overlayWorkspace" hidden>
+          <div class="overlay-toolbar" role="group" aria-label="Vistas de superposición">
+            <button class="btn btn-quiet active" type="button" data-overlay-mode="overlay">SUPERPOSICIÓN</button>
+            <button class="btn btn-quiet" type="button" data-overlay-mode="model">SOLO MODELO</button>
+            <button class="btn btn-quiet" type="button" data-overlay-mode="student">SOLO ALUMNO</button>
+            <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
+            <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
+          </div>
+          <div class="overlay-stage-wrap">
+            <div id="overlayStage" class="overlay-stage mode-overlay">
+              <img id="overlayModelImage" class="overlay-model" alt="Espectrograma del modelo CAPS">
+              <img id="overlayStudentImage" class="overlay-student" alt="Espectrograma de la muestra del alumno">
+            </div>
+            <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">ESCALA</span></div>
+          </div>
+          <div class="overlay-audio">
+            <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" controls preload="none"></audio></div>
+            <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" controls preload="none"></audio></div>
+          </div>
+        </div>
       </section>
     </div>
   </section>
@@ -458,7 +518,7 @@ loginForm.addEventListener("submit", async event => {
     loginButton.disabled = false;
   }
 });
-document.getElementById("refreshButton").addEventListener("click", loadRecords);
+document.getElementById("refreshButton").addEventListener("click", async () => { await Promise.all([loadRecords(), loadModels()]); overlayRefreshPhonemes(); });
 document.getElementById("logoutButton").addEventListener("click", () => lockVault("The research vault is locked."));
 document.getElementById("recordSearch").addEventListener("input", renderRecords);
 
@@ -924,6 +984,121 @@ document.getElementById("createModelFolderButton").addEventListener("click",asyn
 document.getElementById("openSavedModelButton").addEventListener("click",()=>{
   closeModelModal("modelSavedModal");
   if(pendingSavedModel)showModelDetails(pendingSavedModel);
+});
+
+
+/* ============================================================
+   PHONETIC OVERLAY LAB · CAPS VAULT COMPARISON
+   ============================================================ */
+const overlayPhoneme=document.getElementById("overlayPhoneme");
+const overlayModelSelect=document.getElementById("overlayModel");
+const overlaySampleSelect=document.getElementById("overlaySample");
+const overlayStatus=document.getElementById("overlayStatus");
+const overlayWorkspace=document.getElementById("overlayWorkspace");
+const overlayStage=document.getElementById("overlayStage");
+const overlayModelImage=document.getElementById("overlayModelImage");
+const overlayStudentImage=document.getElementById("overlayStudentImage");
+const overlayModelAudio=document.getElementById("overlayModelAudio");
+const overlayStudentAudio=document.getElementById("overlayStudentAudio");
+let overlayMode="overlay";
+function overlaySetStatus(text,error=false){overlayStatus.textContent=text;overlayStatus.style.borderColor=error?"#a94b55":"var(--line)";overlayStatus.style.color=error?"#ffabab":"var(--muted)";}
+function overlaySelectOptions(select,items,placeholder,labelFn){
+ select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=placeholder;select.appendChild(first);
+ items.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=labelFn(item);select.appendChild(option);});
+ select.disabled=!items.length;
+}
+function overlayAvailablePhonemes(){
+ const models=new Set(allModels.map(x=>x.phoneme).filter(Boolean));
+ const samples=new Set(allRecords.map(x=>x.phoneme).filter(Boolean));
+ return Array.from(models).filter(p=>samples.has(p)).sort((a,b)=>a.localeCompare(b));
+}
+function overlayRefreshPhonemes(){
+ const phonemes=overlayAvailablePhonemes();overlaySelectOptions(overlayPhoneme,phonemes.map(phoneme=>({id:phoneme,phoneme})),"Selecciona un fonema disponible",x=>"/"+x.phoneme+"/");
+ overlayModelSelect.disabled=true;overlaySampleSelect.disabled=true;overlayWorkspace.hidden=true;
+ if(!phonemes.length)overlaySetStatus("Todavía no hay un fonema compartido entre el banco de modelos y las muestras de alumnos. Guarda un modelo oficial y una muestra del mismo fonema para iniciar la comparación.");
+ else overlaySetStatus("Hay "+phonemes.length+" fonema(s) con modelo y muestra disponibles. Selecciona uno para continuar.");
+}
+function overlayOnPhonemeChange(){
+ const phoneme=overlayPhoneme.value;
+ const models=allModels.filter(x=>x.phoneme===phoneme);
+ const samples=allRecords.filter(x=>x.phoneme===phoneme);
+ overlaySelectOptions(overlayModelSelect,models,"Selecciona modelo CAPS",x=>x.folder_name+" · "+new Date(x.created_at).toLocaleDateString("es-PE"));
+ overlaySelectOptions(overlaySampleSelect,samples,"Selecciona muestra del alumno",x=>(x.title||"Muestra")+" · "+(x.participant_code||"sin código")+" · "+new Date(x.created_at).toLocaleDateString("es-PE"));
+ overlayWorkspace.hidden=true;
+ overlaySetStatus("Fonema /"+phoneme+"/: "+models.length+" modelo(s) oficial(es) y "+samples.length+" muestra(s). Selecciona ambos registros.");
+}
+function overlayImageCalibration(item){
+ const meta=item?.processing_metadata?.spectrogram;
+ if(!meta)return null;
+ return {width:meta.widthPx,height:meta.heightPx,fft:meta.fftSize,min:meta.minimumFrequencyHz,max:meta.maximumFrequencyHz,scale:meta.frequencyScale,duration:item.duration_ms||item.processing_metadata.durationMs||null};
+}
+function overlayCompatibility(model,sample){
+ const a=overlayImageCalibration(model),b=overlayImageCalibration(sample);
+ const notes=[];
+ if(Number(model.duration_ms||0)!==Number(sample.duration_ms||0))return {ok:false,legacy:false,text:"No se puede superponer todavía: las duraciones difieren ("+(model.duration_ms||"desconocida")+" ms frente a "+(sample.duration_ms||"desconocida")+" ms). Se requiere una referencia temporal común."};
+ if(a&&b){
+  const keys=["width","height","fft","min","max","scale"];
+  const mismatch=keys.filter(k=>a[k]!==b[k]);
+  if(mismatch.length)return {ok:false,legacy:false,text:"No se puede superponer con fidelidad: los parámetros de escala no coinciden ("+mismatch.join(", ")+")."};
+  return {ok:true,legacy:false,text:"Escalas compatibles: "+a.width+" × "+a.height+" px · "+a.scale+" · "+a.min+"–"+a.max+" Hz · "+(model.duration_ms||1200)+" ms."};
+ }
+ return {ok:true,legacy:true,text:"Advertencia: uno o ambos registros son anteriores al informe de calibración compartido. La duración coincide ("+(model.duration_ms||"desconocida")+" ms), pero la equivalencia exacta de FFT y escala frecuencial no puede verificarse. Interpreta esta superposición como exploratoria."};
+}
+function overlaySetMode(mode){
+ overlayMode=mode;overlayStage.className="overlay-stage mode-"+mode;
+ document.querySelectorAll("[data-overlay-mode]").forEach(b=>b.classList.toggle("active",b.dataset.overlayMode===mode));
+}
+function overlayClearMedia(){
+ overlayModelImage.removeAttribute("src");overlayStudentImage.removeAttribute("src");
+ overlayModelAudio.pause();overlayStudentAudio.pause();
+ overlayModelAudio.removeAttribute("src");overlayStudentAudio.removeAttribute("src");
+ overlayModelAudio.load();overlayStudentAudio.load();
+}
+function overlayRender(){
+ const model=allModels.find(x=>x.id===overlayModelSelect.value);
+ const sample=allRecords.find(x=>x.id===overlaySampleSelect.value);
+ if(!model||!sample){overlayWorkspace.hidden=true;return;}
+ const compatibility=overlayCompatibility(model,sample);
+ if(!compatibility.ok){overlayClearMedia();overlayWorkspace.hidden=true;overlaySetStatus(compatibility.text,true);return;}
+ const modelImage=model.processed_spectrogram_url||model.spectrogram_url;
+ const studentImage=sample.processed_spectrogram_url||sample.spectrogram_url;
+ if(!modelImage||!studentImage){overlayWorkspace.hidden=true;overlaySetStatus("Falta la imagen espectrográfica de uno de los registros. No se puede comparar.",true);return;}
+ overlayModelImage.src=modelImage;overlayStudentImage.src=studentImage;
+ overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
+ overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
+ const opacity=Number(document.getElementById("overlayOpacity").value)/100;
+ overlayStudentImage.style.opacity=String(opacity);
+ document.getElementById("overlayModelTag").textContent="CAPS · "+(model.processed_spectrogram_url?"DEPURADO":"ORIGINAL");
+ document.getElementById("overlayStudentTag").textContent="ALUMNO · "+(sample.processed_spectrogram_url?"DEPURADO":"ORIGINAL");
+ document.getElementById("overlayScaleTag").textContent=(model.duration_ms||"—")+" ms";
+ overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
+ overlaySetStatus(compatibility.text+(compatibility.legacy?"":" Se muestran copias de visualización; los archivos originales de la bóveda no se modifican."));
+}
+document.getElementById("overlayTab").addEventListener("click",()=>{setVaultTab("overlay");overlayRefreshPhonemes();});
+const originalSetVaultTab=setVaultTab;
+setVaultTab=function(tab){
+ const overlay=tab==="overlay",models=tab==="models",samples=tab==="samples";
+ document.getElementById("samplesTab").classList.toggle("active",samples);
+ document.getElementById("modelsTab").classList.toggle("active",models);
+ document.getElementById("overlayTab").classList.toggle("active",overlay);
+ document.getElementById("samplesTab").setAttribute("aria-selected",String(samples));
+ document.getElementById("modelsTab").setAttribute("aria-selected",String(models));
+ document.getElementById("overlayTab").setAttribute("aria-selected",String(overlay));
+ document.getElementById("samplesView").classList.toggle("active",samples);
+ document.getElementById("modelsView").classList.toggle("active",models);
+ document.getElementById("overlayView").classList.toggle("active",overlay);
+ if(models)loadModels();
+ if(overlay)overlayRefreshPhonemes();
+};
+document.getElementById("samplesTab").addEventListener("click",()=>setVaultTab("samples"));
+document.getElementById("modelsTab").addEventListener("click",()=>setVaultTab("models"));
+overlayPhoneme.addEventListener("change",overlayOnPhonemeChange);
+overlayModelSelect.addEventListener("change",overlayRender);
+overlaySampleSelect.addEventListener("change",overlayRender);
+document.getElementById("overlayOpacity").addEventListener("input",event=>{overlayStudentImage.style.opacity=String(Number(event.target.value)/100);});
+document.querySelectorAll("[data-overlay-mode]").forEach(button=>button.addEventListener("click",()=>overlaySetMode(button.dataset.overlayMode)));
+document.getElementById("overlayRefreshButton").addEventListener("click",async()=>{
+ await Promise.all([loadRecords(),loadModels()]);overlayRefreshPhonemes();
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
