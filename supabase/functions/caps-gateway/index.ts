@@ -120,7 +120,6 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (!Number.isInteger(durationMs) || durationMs < 20 || durationMs > 1200) throw new Error("Voice segments must be between 20 ms and 1200 ms");
   if (!(image instanceof File) || !(audio instanceof File) || !(selectedAudio instanceof File)) throw new Error("Source audio, selected voice segment, and spectrogram are required");
   if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
-  if (selectedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Selected official voice segment must be WAV");
   if (selectedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Selected voice segment must be WAV");
   let processing: Record<string, unknown>;
   try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
@@ -276,6 +275,7 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   if (!Number.isInteger(durationMs) || durationMs < 20 || durationMs > 1200) throw new Error("Official voice segments must be between 20 ms and 1200 ms");
   if (!(audio instanceof File) || !(selectedAudio instanceof File) || !(image instanceof File)) throw new Error("Source audio, selected official voice segment, and spectrogram are required");
   if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
+  if (selectedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Selected official voice segment must be WAV");
   let processing: Record<string, unknown>;
   try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
   const quality = processing?.quality as Record<string, unknown> | undefined;
