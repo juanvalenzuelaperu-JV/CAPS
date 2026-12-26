@@ -230,7 +230,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     metadata_path: metadataPath,
     technical_metadata: technical,
     processing_metadata: processing,
-    quality_status: quality.status,
+    quality_status: directImageCapture ? null : quality.status,
     processed_audio_path: selectedAudioPath,
     captured_at: capturedAt,
     capture_source: "school_portal",
