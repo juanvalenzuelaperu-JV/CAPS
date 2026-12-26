@@ -362,7 +362,7 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     audio_path: audioPath, spectrogram_path: imagePath, metadata_path: metadataPath,
     duration_ms: durationMs, audio_mime_type: audioMime, spectrogram_mime_type: "image/png",
     processed_audio_path: selectedAudioPath,
-    processing_metadata: processing, quality_status: quality.status,
+    processing_metadata: processing, quality_status: directImageCapture ? null : quality.status,
     researcher_name: researcher || null, captured_at: capturedAt
   }).select("*").single();
   if (error) { await bucket.remove(uploaded); throw error; }
