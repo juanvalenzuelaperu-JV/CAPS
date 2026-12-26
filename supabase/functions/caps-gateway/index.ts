@@ -120,16 +120,24 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (!Number.isInteger(durationMs) || durationMs < 20 || durationMs > 1200) throw new Error("Voice segments must be between 20 ms and 1200 ms");
   if (!(image instanceof File) || !(audio instanceof File) || !(selectedAudio instanceof File)) throw new Error("Source audio, selected voice segment, and spectrogram are required");
   if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
-  if (selectedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Selected voice segment must be WAV");
+  if (selectedAudio.type.split(";")[0].trim().toLowerCase() !== audio.type.split(";")[0].trim().toLowerCase()) throw new Error("Duplicated audio must preserve the original format");
   let processing: Record<string, unknown>;
   try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
+  const directImageCapture = processing?.captureMode === "direct_canvas_snapshot"
+    && processing?.imageProcessing === "none"
+    && Number(processing?.captureDurationMs) === 1200
+    && Number((processing?.spectrogram as Record<string, unknown> | undefined)?.captureStartMs) === 0
+    && Number((processing?.spectrogram as Record<string, unknown> | undefined)?.captureEndMs) === 1200;
   const quality = processing?.quality as Record<string, unknown> | undefined;
-  if (!processing || typeof processing !== "object" || Array.isArray(processing) || !quality || !["accepted","recoverable","repeat"].includes(String(quality.status))) throw new Error("Missing acoustic cleaning quality report");
-  if (quality.status === "repeat") throw new Error("The sample failed quality control and must be recorded again");
-  const selectedSegment = processing.selectedSegment as Record<string, unknown> | undefined;
-  const signalTreatment = processing.signalTreatment as Record<string, unknown> | undefined;
-  if (!selectedSegment || Number(selectedSegment.durationMs) !== durationMs || selectedSegment.fullTimelinePreserved !== false) throw new Error("Selected voice segment duration does not match the uploaded sample");
-  if (!signalTreatment || signalTreatment.temporalTrimOnly !== true || signalTreatment.dcOffsetRemoved !== false || signalTreatment.noiseReductionApplied !== false || signalTreatment.filteringApplied !== false) throw new Error("Voice samples must remain unfiltered; temporal trimming only");
+  if (!processing || typeof processing !== "object" || Array.isArray(processing)) throw new Error("Invalid capture metadata");
+  if (!directImageCapture) {
+    if (!quality || !["accepted","recoverable","repeat"].includes(String(quality.status))) throw new Error("Missing acoustic cleaning quality report");
+    if (quality.status === "repeat") throw new Error("The sample failed quality control and must be recorded again");
+    const selectedSegment = processing.selectedSegment as Record<string, unknown> | undefined;
+    const signalTreatment = processing.signalTreatment as Record<string, unknown> | undefined;
+    if (!selectedSegment || Number(selectedSegment.durationMs) !== durationMs || selectedSegment.fullTimelinePreserved !== false) throw new Error("Selected voice segment duration does not match the uploaded sample");
+    if (!signalTreatment || signalTreatment.temporalTrimOnly !== true || signalTreatment.dcOffsetRemoved !== false || signalTreatment.noiseReductionApplied !== false || signalTreatment.filteringApplied !== false) throw new Error("Voice samples must remain unfiltered; temporal trimming only");
+  } else if (durationMs !== 1200) throw new Error("Direct spectrogram capture must last exactly 1200 ms");
   const audioMime = audio.type.split(";")[0].trim().toLowerCase();
   const audioExt = extension(audioMime, "audio");
   if (!audioExt) throw new Error("Unsupported audio format");
@@ -163,7 +171,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const folderPath = category + "/" + safeStorageSegment(phoneme) + "/" + participantCode + "/" + id;
   const imagePath = folderPath + "/espectrograma.png";
   const audioPath = folderPath + "/audio_original." + audioExt;
-  const selectedAudioPath = folderPath + "/audio_segment.wav";
+  const selectedAudioPath = folderPath + "/audio_original_copy." + audioExt;
   const metadataPath = folderPath + "/informacion_muestra.json";
   const metadata = {
     sample_id: id,
@@ -182,12 +190,12 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     spectrogram_mime_type: "image/png",
     duration_ms: durationMs,
     audio_file: "audio_original." + audioExt,
-    selected_audio_file: "audio_segment.wav",
-    selected_audio_mime_type: "audio/wav",
+    selected_audio_file: "audio_original_copy." + audioExt,
+    selected_audio_mime_type: audioMime,
     spectrogram_file: "espectrograma.png",
     technical_metadata: technical,
     processing_metadata: processing,
-    quality_status: quality.status,
+    quality_status: directImageCapture ? null : quality.status,
   };
   const imageBucket = admin.storage.from("caps-spectrograms");
   const audioBucket = admin.storage.from("caps-audio");
@@ -202,7 +210,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const audioUpload = await audioBucket.upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
   if (audioUpload.error) { await cleanup(); throw audioUpload.error; }
   uploaded.push({ bucket: audioBucket, path: audioPath });
-  const selectedAudioUpload = await audioBucket.upload(selectedAudioPath, await selectedAudio.arrayBuffer(), { contentType: "audio/wav", upsert: false });
+  const selectedAudioUpload = await audioBucket.upload(selectedAudioPath, await selectedAudio.arrayBuffer(), { contentType: audioMime, upsert: false });
   if (selectedAudioUpload.error) { await cleanup(); throw selectedAudioUpload.error; }
   uploaded.push({ bucket: audioBucket, path: selectedAudioPath });
   const metadataUpload = await metadataBucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
