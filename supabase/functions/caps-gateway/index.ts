@@ -369,6 +369,33 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   return row;
 }
 
+async function removeStoredFiles(admin: ReturnType<typeof createClient>, bucketName: string, paths: Array<string | null | undefined>) {
+  const unique = [...new Set(paths.filter((path): path is string => typeof path === "string" && path.length > 0))];
+  if (!unique.length) return;
+  const { error } = await admin.storage.from(bucketName).remove(unique);
+  if (error) throw error;
+}
+async function deleteStudentRecord(admin: ReturnType<typeof createClient>, id: string) {
+  const { data: record, error: readError } = await admin.from("caps_records").select("*").eq("id", id).maybeSingle();
+  if (readError) throw readError;
+  if (!record) throw new Error("La muestra ya no existe.");
+  await removeStoredFiles(admin, "caps-audio", [record.audio_path, record.processed_audio_path]);
+  await removeStoredFiles(admin, "caps-spectrograms", [record.spectrogram_path, record.processed_spectrogram_path]);
+  await removeStoredFiles(admin, "caps-student-metadata", [record.metadata_path]);
+  const { error } = await admin.from("caps_records").delete().eq("id", id);
+  if (error) throw error;
+  return { ok: true, id };
+}
+async function deleteOfficialModel(admin: ReturnType<typeof createClient>, id: string) {
+  const { data: model, error: readError } = await admin.from("caps_models").select("*").eq("id", id).maybeSingle();
+  if (readError) throw readError;
+  if (!model) throw new Error("El modelo oficial ya no existe.");
+  await removeStoredFiles(admin, "caps-models", [model.audio_path, model.processed_audio_path, model.spectrogram_path, model.processed_spectrogram_path, model.metadata_path]);
+  const { error } = await admin.from("caps_models").delete().eq("id", id);
+  if (error) throw error;
+  return { ok: true, id };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") {
@@ -516,7 +543,18 @@ Deno.serve(async (req: Request) => {
       const admin = getAdmin();
       const { data, error } = await admin.from("caps_records").select("*").order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
-      const records = await Promise.all((data ?? []).map((record: Record<string, unknown>) => withSignedUrls(admin, record)));
+      const codes = [...new Set((data ?? []).map((record: Record<string, unknown>) => String(record.participant_code ?? "")).filter(Boolean))];
+      const profileMap = new Map<string, Record<string, unknown>>();
+      if (codes.length) {
+        const { data: profiles, error: profileError } = await admin.from("student_technical_profiles")
+          .select("participant_code,full_name,caps_id").in("participant_code", codes);
+        if (profileError) throw profileError;
+        (profiles ?? []).forEach((profile: Record<string, unknown>) => profileMap.set(String(profile.participant_code), profile));
+      }
+      const records = await Promise.all((data ?? []).map((record: Record<string, unknown>) => {
+        const profile = profileMap.get(String(record.participant_code ?? ""));
+        return withSignedUrls(admin, { ...record, student_name: profile?.full_name || null, student_caps_id: profile?.caps_id || null });
+      }));
       return json({ ok: true, records }, 200, origin);
     }
     if (action === "list_models") {
@@ -525,6 +563,17 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const models = await Promise.all((data ?? []).map((model: Record<string, unknown>) => withSignedModelUrls(admin, model)));
       return json({ ok: true, models }, 200, origin);
+    }
+    if (action === "delete_record" || action === "delete_model") {
+      const id = typeof body.id === "string" ? body.id.trim() : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return json({ error: "Identificador de muestra no válido." }, 400, origin);
+      }
+      const admin = getAdmin();
+      const result = action === "delete_record"
+        ? await deleteStudentRecord(admin, id)
+        : await deleteOfficialModel(admin, id);
+      return json(result, 200, origin);
     }
     return json({ error: "Acción no reconocida." }, 400, origin);
   } catch (error) {
