@@ -846,7 +846,7 @@ async function captureOfficialModel() {
     recorder.stop();
     const audioBlob=await audioReady;
     const imageMetadata={captureMode:"direct_canvas_snapshot",captureStartMs:0,captureEndMs:1200,captureDurationMs:1200,widthPx:canvas.width,heightPx:canvas.height,imageFormat:"image/png",imageProcessing:"none"};
-    pendingModelCapture={audioBlob,processedAudioBlob:audioBlob,processedImageBlob:spectrogramBlob,quality:{status:"accepted"},processingMetadata:{durationMs:1200,spectrogram:imageMetadata,imageProcessing:"none"},durationMs:1200,capturedAt:new Date().toISOString()};
+    pendingModelCapture={audioBlob,processedAudioBlob:audioBlob,processedImageBlob:spectrogramBlob,quality:{status:"accepted"},processingMetadata:{captureMode:"direct_canvas_snapshot",captureDurationMs:1200,durationMs:1200,spectrogram:imageMetadata,imageProcessing:"none"},durationMs:1200,capturedAt:new Date().toISOString()};
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(audioBlob);
