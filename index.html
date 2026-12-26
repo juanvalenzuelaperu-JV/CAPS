@@ -233,11 +233,10 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
           <div class="capture-controls">
             <div id="modelCountdown" class="capture-countdown" aria-live="assertive">3</div>
             <button class="btn btn-gold" id="captureOfficialButton" type="button">CAPTURAR MODELO · 1.2 s</button>
-            <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">La grabación y el espectrograma se prepararán juntos. No se enviará nada hasta guardar el modelo.</div>
+            <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">Se sugerirán los límites de voz; podrá ajustarlos y revisar el audio con su espectrograma antes de guardar.</div>
             <div id="modelCapturePreview" class="capture-preview">
-              <div class="capture-status">AUDIO ORIGINAL</div><audio id="modelPreviewAudio" controls preload="metadata"></audio>
-              <div class="capture-status">AUDIO DEPURADO</div><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma depurado" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
-              <div id="modelSegmentControls" class="capture-status"><strong>SEGMENTO DE ANÁLISIS</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><label>Inicio <input id="modelSegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label><label>Fin <input id="modelSegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label></div><div id="modelSegmentValue" style="color:#f4d38a">0–1200 ms · línea temporal completa conservada</div></div>
+              <div class="capture-status">AUDIO DE LA MUESTRA DELIMITADA</div><audio id="modelPreviewAudio" controls preload="metadata" style="display:none"></audio><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio delimitado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma depurado" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
+              <div id="modelSegmentControls" class="capture-status"><strong>DELIMITACIÓN DEL SEGMENTO VOCAL</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><label>Inicio <input id="modelSegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label><label>Fin <input id="modelSegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label></div><div id="modelSegmentValue" style="color:#f4d38a">Intervalo sugerido por actividad vocal; ajustable</div></div>
               <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
                 <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
@@ -307,7 +306,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <div class="model-field"><div id="selectedModelPhoneme" class="model-selected">Todavía no ha seleccionado un fonema.</div></div>
     <div class="model-field"><label for="modelFolderName">Nombre de la carpeta</label><input id="modelFolderName" maxlength="80" autocomplete="off" placeholder="Se genera al seleccionar el fonema"></div>
     <div class="model-field"><label for="modelResearcherName">Investigador (opcional)</label><input id="modelResearcherName" maxlength="120" autocomplete="name" placeholder="Nombre del investigador"></div>
-    <div class="model-field"><label>Contenido de la carpeta</label><div class="model-file-list"><span>✓ Audio oficial</span><span>✓ Espectrograma PNG</span><span>✓ informacion_modelo.json · fecha, hora, investigador y parámetros</span></div></div>
+    <div class="model-field"><label>Contenido de la carpeta</label><div class="model-file-list"><span>✓ Audio vocal delimitado, sin filtros</span><span>✓ Espectrograma calculado del mismo intervalo</span><span>✓ informacion_modelo.json · fecha, hora, investigador y parámetros</span></div></div>
     <div class="model-modal-actions"><button class="btn btn-quiet" data-close-modal="saveModelModal" type="button">CANCELAR</button><button class="btn btn-gold" id="createModelFolderButton" type="button" disabled>CREAR CARPETA Y GUARDAR</button></div>
     <div class="message" id="saveModelMessage" role="status" aria-live="polite"></div>
   </div>
@@ -701,7 +700,7 @@ function showModelDetails(model) {
     ["Formato de audio",model.audio_mime_type],
     ["Estado","Modelo oficial CAPS"],
     ["Control de calidad",String(model.quality_status || "No disponible").toUpperCase()],
-    ["Segmento de análisis",model.processing_metadata?.selectedSegment ? model.processing_metadata.selectedSegment.startMs+"–"+model.processing_metadata.selectedSegment.endMs+" ms" : "Captura completa"],
+    ["Delimitación vocal",model.processing_metadata?.selectedSegment ? model.processing_metadata.selectedSegment.startMs+"–"+model.processing_metadata.selectedSegment.endMs+" ms" : "No disponible"],
     ["Identificador",model.id]
   ];
   values.forEach(([key,value]) => {
@@ -757,10 +756,11 @@ async function reprocessOfficialModelSegment() {
     modelPreviewUrl=URL.createObjectURL(pendingModelCapture.audioBlob);modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
     modelProcessedSpectrogramUrl=URL.createObjectURL(cleaned.processedSpectrogram);modelProcessedSpectrogramPreview.src=modelProcessedSpectrogramUrl;
-    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ")+" · Reducción de ruido "+(cleaned.metadata.noiseReduction.applied?"aplicada (≤3 dB)":"no aplicada para proteger rasgos fonéticos");
+    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ")+" · Señal sin filtros; solo delimitación temporal."+" · Reducción de ruido "+(cleaned.metadata.noiseReduction.applied?"aplicada (≤3 dB)":"no aplicada para proteger rasgos fonéticos");
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
-    setModelCaptureStatus("Segmento actualizado. La captura completa permanece intacta y alineada.");
+    pendingModelCapture.durationMs=cleaned.metadata.durationMs;
+    setModelCaptureStatus("Segmento actualizado. Solo se conservará este intervalo, sin modificar su contenido acústico.");
   } catch(error) { setModelCaptureStatus(error?.message||"No se pudo analizar el segmento seleccionado.",true); }
   finally { modelSegmentProcessingBusy=false;modelSegmentStart.disabled=false;modelSegmentEnd.disabled=false; }
 }
@@ -850,14 +850,14 @@ async function captureOfficialModel() {
     spec.startRender();
     await new Promise(resolve=>setTimeout(resolve,1200));
     spec.stopRender();
-    const imageReady=officialSpectrogramBlob(modelFrame);
     recorder.stop();
-    const [audioBlob,imageBlob]=await Promise.all([audioReady,imageReady]);
+    const audioBlob=await audioReady;
     const cleaner=modelFrame.contentWindow?.CAPSAudioCleaner;
     if(!cleaner?.processAudio)throw new Error("El depurador acústico compartido no está disponible. Actualiza el laboratorio e inténtalo nuevamente.");
     const cleaned=await cleaner.processAudio(audioBlob,{fftSize:spec.analyserView?.analyser?.fftSize??2048,minimumFrequencyHz:spec.freqStart??20,maximumFrequencyHz:spec.freqEnd??20000});
-    pendingModelCapture={audioBlob,imageBlob,processedAudioBlob:cleaned.processedAudio,processedImageBlob:cleaned.processedSpectrogram,quality:cleaned.quality,processingMetadata:cleaned.metadata,durationMs:1200,capturedAt:new Date().toISOString()};
-    modelSegmentStart.value="0";modelSegmentEnd.value="1200";updateModelSegmentLabel();
+    pendingModelCapture={audioBlob,processedAudioBlob:cleaned.processedAudio,processedImageBlob:cleaned.processedSpectrogram,quality:cleaned.quality,processingMetadata:cleaned.metadata,durationMs:cleaned.metadata.durationMs,capturedAt:new Date().toISOString()};
+    const suggested=cleaned.metadata.selectedSegment||{startMs:0,endMs:1200};
+    modelSegmentStart.value=String(Math.round(suggested.startMs));modelSegmentEnd.value=String(Math.round(suggested.endMs));updateModelSegmentLabel();
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);
@@ -868,7 +868,7 @@ async function captureOfficialModel() {
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
     modelCapturePreview.style.display="flex";
-    setModelCaptureStatus(cleaned.quality.status==="repeat"?"La muestra debe repetirse antes de guardar el modelo.": "Captura lista. Compara el audio original con el depurado antes de guardar el modelo.");
+    setModelCaptureStatus(cleaned.quality.status==="repeat"?"La muestra debe repetirse antes de guardar el modelo.": "Muestra delimitada lista. Revisa el audio y su espectrograma antes de guardar el modelo.");
   } catch(error) {
     pendingModelCapture=null;
     setModelCaptureStatus(error?.message||"No se pudo completar la captura.",true);
@@ -970,11 +970,8 @@ document.getElementById("createModelFolderButton").addEventListener("click",asyn
     form.append("researcher_name",document.getElementById("modelResearcherName").value.trim());
     form.append("duration_ms",String(pendingModelCapture.durationMs));
     form.append("captured_at",pendingModelCapture.capturedAt);
-    const audioExt=(pendingModelCapture.audioBlob.type.split(";")[0].split("/")[1]||"webm").replace("x-","");
-    form.append("audio",pendingModelCapture.audioBlob,"audio_oficial."+audioExt);
-    form.append("spectrogram",pendingModelCapture.imageBlob,"espectrograma.png");
-    form.append("processed_audio",pendingModelCapture.processedAudioBlob,"audio_procesado.wav");
-    form.append("processed_spectrogram",pendingModelCapture.processedImageBlob,"espectrograma_procesado.png");
+      form.append("audio",pendingModelCapture.processedAudioBlob,"audio_oficial.wav");
+    form.append("spectrogram",pendingModelCapture.processedImageBlob,"espectrograma.png");
     form.append("processing_metadata",JSON.stringify(pendingModelCapture.processingMetadata));
     const result=await capsMultipartRequest(form);
     if(!result.ok||!result.model)throw new Error("CAPS no confirmó el guardado del modelo.");
@@ -1048,7 +1045,7 @@ function overlayCompatibility(model,sample){
  const modelDuration=Number(model.duration_ms||model.processing_metadata?.durationMs||0);
  const sampleDuration=Number(sample.duration_ms||sample.processing_metadata?.durationMs||0);
  if(!modelDuration||!sampleDuration||modelDuration!==sampleDuration)return {ok:false,legacy:false,text:"No se puede superponer todavía: las duraciones difieren o no están verificadas ("+(modelDuration||"desconocida")+" ms frente a "+(sampleDuration||"desconocida")+" ms). Se requiere una referencia temporal común."};
- return {ok:true,legacy:!overlayImageCalibration(model)||!overlayImageCalibration(sample),text:"Se generarán ambas imágenes desde el audio con una calibración común: 1200 × 512 px, FFT 2048, escala logarítmica y rango frecuencial compartido. Duración: "+modelDuration+" ms."};
+ return {ok:true,legacy:!overlayImageCalibration(model)||!overlayImageCalibration(sample),text:"Se generarán ambas imágenes desde el audio sin filtros ni reducción de ruido, con calibración común: 1200 × 512 px, FFT 2048 y rango frecuencial compartido. Duración: "+modelDuration+" ms."};
 }
 const overlaySegmentStart=document.getElementById("overlaySegmentStart");
 const overlaySegmentEnd=document.getElementById("overlaySegmentEnd");
@@ -1094,7 +1091,7 @@ async function overlayCalibratedImage(item,label){
  const response=await fetch(audioUrl);
  if(!response.ok)throw new Error("No se pudo recuperar el audio de "+label+" desde la bóveda privada.");
  const audioBlob=await response.blob();
- const cleaned=await cleaner.processAudio(audioBlob,{fftSize:2048,minimumFrequencyHz:20,maximumFrequencyHz:20000});
+ const cleaned=await cleaner.processAudio(audioBlob,{fftSize:2048,minimumFrequencyHz:20,maximumFrequencyHz:20000,segmentStartMs:0,segmentEndMs:Number(item.duration_ms||1200)});
  const url=URL.createObjectURL(cleaned.processedSpectrogram);
  overlayGeneratedUrls.push(url);
  return {url,metadata:cleaned.metadata};
