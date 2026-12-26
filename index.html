@@ -208,6 +208,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">La grabación y el espectrograma se prepararán juntos. No se enviará nada hasta guardar el modelo.</div>
             <div id="modelCapturePreview" class="capture-preview">
               <audio id="modelPreviewAudio" controls preload="metadata"></audio>
+              <audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio>
+              <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
                 <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
                 <button class="btn btn-quiet" id="modelCancelCapture" type="button">CANCELAR</button>
@@ -324,6 +326,7 @@ function createSampleCard(record) {
   [
     record.phoneme ? "Fonema /" + record.phoneme + "/" : "",
     record.phoneme_category ? record.phoneme_category.toUpperCase() : "",
+    record.quality_status ? "QUALITY · "+record.quality_status.toUpperCase() : "",
     record.participant_code ? "Participant " + record.participant_code : "",
     record.duration_ms ? (record.duration_ms / 1000).toFixed(1) + " s" : "",
     record.capture_source || ""
@@ -341,11 +344,19 @@ function createSampleCard(record) {
   const links = document.createElement("div"); links.className = "file-actions";
   const audioDownload = document.createElement("a");
   audioDownload.href = record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
-  audioDownload.textContent = "Open / download audio";
+  audioDownload.textContent = "Open original audio";
   const imageDownload = document.createElement("a");
   imageDownload.href = record.spectrogram_url; imageDownload.target = "_blank"; imageDownload.rel = "noopener noreferrer";
   imageDownload.textContent = "Open spectrogram image";
   links.append(audioDownload, imageDownload);
+  if(record.processed_audio_url){
+    const cleanedAudio=document.createElement("a");cleanedAudio.href=record.processed_audio_url;cleanedAudio.target="_blank";cleanedAudio.rel="noopener noreferrer";cleanedAudio.textContent="Open processed audio";
+    links.appendChild(cleanedAudio);
+  }
+  if(record.processed_spectrogram_url){
+    const cleanedImage=document.createElement("a");cleanedImage.href=record.processed_spectrogram_url;cleanedImage.target="_blank";cleanedImage.rel="noopener noreferrer";cleanedImage.textContent="Open processed spectrogram";
+    links.appendChild(cleanedImage);
+  }
   if (record.metadata_url) {
     const metadataDownload = document.createElement("a");
     metadataDownload.href = record.metadata_url; metadataDownload.target = "_blank"; metadataDownload.rel = "noopener noreferrer";
@@ -622,6 +633,9 @@ function clearModelPreview() {
   modelPreviewAudio.pause();
   modelPreviewAudio.removeAttribute("src");
   modelPreviewAudio.load();
+  modelProcessedPreviewAudio.pause();
+  modelProcessedPreviewAudio.removeAttribute("src");
+  modelProcessedPreviewAudio.load();
   if(modelPreviewUrl) URL.revokeObjectURL(modelPreviewUrl);
   modelPreviewUrl=null;
 }
@@ -708,11 +722,18 @@ async function captureOfficialModel() {
     const imageReady=officialSpectrogramBlob(modelFrame);
     recorder.stop();
     const [audioBlob,imageBlob]=await Promise.all([audioReady,imageReady]);
-    pendingModelCapture={audioBlob,imageBlob,durationMs:1200,capturedAt:new Date().toISOString()};
+    const cleaner=modelFrame.contentWindow?.CAPSAudioCleaner;
+    if(!cleaner?.processAudio)throw new Error("El depurador acústico compartido no está disponible. Actualiza el laboratorio e inténtalo nuevamente.");
+    const cleaned=await cleaner.processAudio(audioBlob);
+    pendingModelCapture={audioBlob,imageBlob,processedAudioBlob:cleaned.processedAudio,processedImageBlob:cleaned.processedSpectrogram,quality:cleaned.quality,processingMetadata:cleaned.metadata,durationMs:1200,capturedAt:new Date().toISOString()};
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
+    modelProcessedPreviewAudio.src=URL.createObjectURL(cleaned.processedAudio);
+    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ");
+    modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
+    document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
     modelCapturePreview.style.display="flex";
-    setModelCaptureStatus("Captura lista. Escucha el audio y decide si deseas repetirla, cancelarla o guardar el modelo.");
+    setModelCaptureStatus(cleaned.quality.status==="repeat"?"La muestra debe repetirse antes de guardar el modelo.": "Captura lista. Compara el audio original con el depurado antes de guardar el modelo.");
   } catch(error) {
     pendingModelCapture=null;
     setModelCaptureStatus(error?.message||"No se pudo completar la captura.",true);
@@ -817,6 +838,9 @@ document.getElementById("createModelFolderButton").addEventListener("click",asyn
     const audioExt=(pendingModelCapture.audioBlob.type.split(";")[0].split("/")[1]||"webm").replace("x-","");
     form.append("audio",pendingModelCapture.audioBlob,"audio_oficial."+audioExt);
     form.append("spectrogram",pendingModelCapture.imageBlob,"espectrograma.png");
+    form.append("processed_audio",pendingModelCapture.processedAudioBlob,"audio_procesado.wav");
+    form.append("processed_spectrogram",pendingModelCapture.processedImageBlob,"espectrograma_procesado.png");
+    form.append("processing_metadata",JSON.stringify(pendingModelCapture.processingMetadata));
     const result=await capsMultipartRequest(form);
     if(!result.ok||!result.model)throw new Error("CAPS no confirmó el guardado del modelo.");
     const saved=result.model;
