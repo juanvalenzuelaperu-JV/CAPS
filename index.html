@@ -752,6 +752,7 @@ async function reprocessOfficialModelSegment() {
     });
     pendingModelCapture.processedAudioBlob=cleaned.processedAudio;pendingModelCapture.processedImageBlob=cleaned.processedSpectrogram;
     pendingModelCapture.quality=cleaned.quality;pendingModelCapture.processingMetadata=cleaned.metadata;
+    modelSegmentStart.value=String(Math.round(cleaned.metadata.selectedSegment.startMs));modelSegmentEnd.value=String(Math.round(cleaned.metadata.selectedSegment.endMs));updateModelSegmentLabel();
     clearModelPreview();
     modelPreviewUrl=URL.createObjectURL(pendingModelCapture.audioBlob);modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
