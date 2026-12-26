@@ -411,20 +411,20 @@ function createSampleCard(record) {
   if (details) { const p = document.createElement("p"); p.textContent = details; body.appendChild(p); }
   if (record.notes) { const p = document.createElement("p"); p.textContent = record.notes; body.appendChild(p); }
   const audio = document.createElement("audio");
-  audio.controls = true; audio.preload = "none"; audio.src = record.audio_url;
+  audio.controls = true; audio.preload = "none"; audio.src = record.processed_audio_url || record.audio_url;
   audio.setAttribute("aria-label", "Selected voice segment for " + safeText(record.title));
   body.appendChild(audio);
   const links = document.createElement("div"); links.className = "file-actions";
   const audioDownload = document.createElement("a");
-  audioDownload.href = record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
+  audioDownload.href = record.processed_audio_url || record.audio_url; audioDownload.target = "_blank"; audioDownload.rel = "noopener noreferrer";
   audioDownload.textContent = "Open selected audio";
   const imageDownload = document.createElement("a");
   imageDownload.href = record.spectrogram_url; imageDownload.target = "_blank"; imageDownload.rel = "noopener noreferrer";
   imageDownload.textContent = "Open selected spectrogram";
   links.append(audioDownload, imageDownload);
-  if(record.processed_audio_url){
-    const cleanedAudio=document.createElement("a");cleanedAudio.href=record.processed_audio_url;cleanedAudio.target="_blank";cleanedAudio.rel="noopener noreferrer";cleanedAudio.textContent="Open processed audio";
-    links.appendChild(cleanedAudio);
+  if(record.processed_audio_url && record.audio_url){
+    const originalAudio=document.createElement("a");originalAudio.href=record.audio_url;originalAudio.target="_blank";originalAudio.rel="noopener noreferrer";originalAudio.textContent="Open full original audio";
+    links.appendChild(originalAudio);
   }
   if(record.processed_spectrogram_url){
     const cleanedImage=document.createElement("a");cleanedImage.href=record.processed_spectrogram_url;cleanedImage.target="_blank";cleanedImage.rel="noopener noreferrer";cleanedImage.textContent="Open processed spectrogram";
@@ -664,8 +664,8 @@ function showModelDetails(model) {
   layout.className = "model-detail-layout";
   const files = document.createElement("div");
   const audio = document.createElement("audio");
-  audio.controls = true; audio.preload = "none"; audio.src = model.audio_url;
-  const audioTitle = document.createElement("p"); audioTitle.textContent = "Audio oficial";
+  audio.controls = true; audio.preload = "none"; audio.src = model.processed_audio_url || model.audio_url;
+  const audioTitle = document.createElement("p"); audioTitle.textContent = "Audio oficial delimitado";
   audioTitle.style.cssText = "font-size:11px;color:var(--muted);margin:5px 0";
   const image = document.createElement("img");
   image.src = model.spectrogram_url; image.alt = "Espectrograma oficial de /" + model.phoneme + "/";
@@ -676,10 +676,9 @@ function showModelDetails(model) {
   metadataLink.textContent = "Abrir ficha de información JSON";
   metadataLink.style.cssText = "display:inline-block;margin-top:10px;color:var(--cyan);font-size:11px;text-decoration:underline";
   files.append(audioTitle,audio,imageTitle,image);
-  if(model.processed_audio_url){
-    const cleanedTitle=document.createElement("p");cleanedTitle.textContent="Audio depurado";cleanedTitle.style.cssText="font-size:11px;color:var(--muted);margin:12px 0 5px";
-    const cleanedAudio=document.createElement("audio");cleanedAudio.controls=true;cleanedAudio.preload="none";cleanedAudio.src=model.processed_audio_url;
-    files.append(cleanedTitle,cleanedAudio);
+  if(model.processed_audio_url && model.audio_url){
+    const originalAudio=document.createElement("a");originalAudio.href=model.audio_url;originalAudio.target="_blank";originalAudio.rel="noopener noreferrer";originalAudio.textContent="Open full original audio";originalAudio.style.cssText="display:inline-block;margin:5px 0;color:var(--muted);font-size:11px";
+    files.appendChild(originalAudio);
   }
   if(model.processed_spectrogram_url){
     const cleanedImageTitle=document.createElement("p");cleanedImageTitle.textContent="Espectrograma depurado";cleanedImageTitle.style.cssText="font-size:11px;color:var(--muted);margin:12px 0 5px";
