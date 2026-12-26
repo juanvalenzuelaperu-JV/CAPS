@@ -1045,16 +1045,10 @@ function overlayImageCalibration(item){
  return {width:meta.widthPx,height:meta.heightPx,fft:meta.fftSize,min:meta.minimumFrequencyHz,max:meta.maximumFrequencyHz,scale:meta.frequencyScale,duration:item.duration_ms||item.processing_metadata.durationMs||null};
 }
 function overlayCompatibility(model,sample){
- const a=overlayImageCalibration(model),b=overlayImageCalibration(sample);
- const notes=[];
- if(Number(model.duration_ms||0)!==Number(sample.duration_ms||0))return {ok:false,legacy:false,text:"No se puede superponer todavía: las duraciones difieren ("+(model.duration_ms||"desconocida")+" ms frente a "+(sample.duration_ms||"desconocida")+" ms). Se requiere una referencia temporal común."};
- if(a&&b){
-  const keys=["width","height","fft","min","max","scale"];
-  const mismatch=keys.filter(k=>a[k]!==b[k]);
-  if(mismatch.length)return {ok:false,legacy:false,text:"No se puede superponer con fidelidad: los parámetros de escala no coinciden ("+mismatch.join(", ")+")."};
-  return {ok:true,legacy:false,text:"Escalas compatibles: "+a.width+" × "+a.height+" px · "+a.scale+" · "+a.min+"–"+a.max+" Hz · "+(model.duration_ms||1200)+" ms."};
- }
- return {ok:true,legacy:true,text:"Advertencia: uno o ambos registros son anteriores al informe de calibración compartido. La duración coincide ("+(model.duration_ms||"desconocida")+" ms), pero la equivalencia exacta de FFT y escala frecuencial no puede verificarse. Interpreta esta superposición como exploratoria."};
+ const modelDuration=Number(model.duration_ms||model.processing_metadata?.durationMs||0);
+ const sampleDuration=Number(sample.duration_ms||sample.processing_metadata?.durationMs||0);
+ if(!modelDuration||!sampleDuration||modelDuration!==sampleDuration)return {ok:false,legacy:false,text:"No se puede superponer todavía: las duraciones difieren o no están verificadas ("+(modelDuration||"desconocida")+" ms frente a "+(sampleDuration||"desconocida")+" ms). Se requiere una referencia temporal común."};
+ return {ok:true,legacy:!overlayImageCalibration(model)||!overlayImageCalibration(sample),text:"Se generarán ambas imágenes desde el audio con una calibración común: 1200 × 512 px, FFT 2048, escala logarítmica y rango frecuencial compartido. Duración: "+modelDuration+" ms."};
 }
 const overlaySegmentStart=document.getElementById("overlaySegmentStart");
 const overlaySegmentEnd=document.getElementById("overlaySegmentEnd");
@@ -1087,36 +1081,65 @@ function overlayClearMedia(){
  overlayModelAudio.removeAttribute("src");overlayStudentAudio.removeAttribute("src");
  overlayModelAudio.load();overlayStudentAudio.load();
 }
-function overlayRender(){
+let overlayRenderSequence=0;
+let overlayGeneratedUrls=[];
+function overlayReleaseGeneratedUrls(){
+ overlayGeneratedUrls.forEach(url=>URL.revokeObjectURL(url));overlayGeneratedUrls=[];
+}
+async function overlayCalibratedImage(item,label){
+ const cleaner=modelFrame.contentWindow?.CAPSAudioCleaner;
+ if(!cleaner?.processAudio)throw new Error("El motor de depuración compartido todavía no está disponible. Recarga CAPS e inténtalo nuevamente.");
+ const audioUrl=item.processed_audio_url||item.audio_url;
+ if(!audioUrl)throw new Error("No existe un audio accesible para reconstruir el espectrograma de "+label+".");
+ const response=await fetch(audioUrl);
+ if(!response.ok)throw new Error("No se pudo recuperar el audio de "+label+" desde la bóveda privada.");
+ const audioBlob=await response.blob();
+ const cleaned=await cleaner.processAudio(audioBlob,{fftSize:2048,minimumFrequencyHz:20,maximumFrequencyHz:20000});
+ const url=URL.createObjectURL(cleaned.processedSpectrogram);
+ overlayGeneratedUrls.push(url);
+ return {url,metadata:cleaned.metadata};
+}
+async function overlayRender(){
+ const sequence=++overlayRenderSequence;
  const model=allModels.find(x=>x.id===overlayModelSelect.value);
  const sample=allRecords.find(x=>x.id===overlaySampleSelect.value);
+ overlayReleaseGeneratedUrls();
  if(!model||!sample){overlayWorkspace.hidden=true;return;}
  const compatibility=overlayCompatibility(model,sample);
  if(!compatibility.ok){overlayClearMedia();overlayWorkspace.hidden=true;overlaySetStatus(compatibility.text,true);return;}
- const modelImage=model.processed_spectrogram_url||model.spectrogram_url;
- const studentImage=sample.processed_spectrogram_url||sample.spectrogram_url;
- if(!modelImage||!studentImage){overlayWorkspace.hidden=true;overlaySetStatus("Falta la imagen espectrográfica de uno de los registros. No se puede comparar.",true);return;}
- overlayModelImage.onload=overlayStudentImage.onload=()=>{
-  if(overlayModelImage.complete&&overlayStudentImage.complete&&overlayModelImage.naturalWidth&&overlayStudentImage.naturalWidth){
-   if(overlayModelImage.naturalWidth!==overlayStudentImage.naturalWidth||overlayModelImage.naturalHeight!==overlayStudentImage.naturalHeight){
-    overlayWorkspace.hidden=true;overlaySetStatus("No se puede alinear esta pareja: las imágenes tienen dimensiones diferentes ("+overlayModelImage.naturalWidth+"×"+overlayModelImage.naturalHeight+" frente a "+overlayStudentImage.naturalWidth+"×"+overlayStudentImage.naturalHeight+").",true);
+ const modelAudio=model.processed_audio_url||model.audio_url;
+ const sampleAudio=sample.processed_audio_url||sample.audio_url;
+ if(!modelAudio||!sampleAudio){overlayWorkspace.hidden=true;overlaySetStatus("Falta el audio original o procesado de uno de los registros. No se puede reconstruir una imagen calibrada.",true);return;}
+ overlayWorkspace.hidden=true;
+ overlaySetStatus("Depurando ambos audios y reconstruyendo los espectrogramas con la misma calibración…");
+ try{
+  const [modelResult,sampleResult]=await Promise.all([overlayCalibratedImage(model,"modelo CAPS"),overlayCalibratedImage(sample,"muestra del alumno")]);
+  if(sequence!==overlayRenderSequence)return;
+  overlayModelImage.onload=overlayStudentImage.onload=()=>{
+   if(sequence!==overlayRenderSequence)return;
+   if(overlayModelImage.naturalWidth!==1200||overlayModelImage.naturalHeight!==512||overlayStudentImage.naturalWidth!==1200||overlayStudentImage.naturalHeight!==512){
+    overlayWorkspace.hidden=true;overlaySetStatus("La reconstrucción no produjo el formato calibrado esperado (1200 × 512 px). No se realizará una superposición deformada.",true);return;
    }
-  }
- };
- overlayModelImage.onerror=overlayStudentImage.onerror=()=>{overlayWorkspace.hidden=true;overlaySetStatus("No se pudo cargar una de las imágenes privadas. Actualiza la bóveda y vuelve a seleccionar los registros.",true);};
- overlayModelImage.src=modelImage;overlayStudentImage.src=studentImage;
- overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
- overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
- const segmentDuration=Math.min(Number(model.duration_ms||1200),Number(sample.duration_ms||1200));
- overlaySegmentStart.max=String(Math.max(0,segmentDuration-80));overlaySegmentEnd.max=String(segmentDuration);
- overlaySegmentStart.value="0";overlaySegmentEnd.value=String(segmentDuration);overlayUpdateSegmentLabel();
- const opacity=Number(document.getElementById("overlayOpacity").value)/100;
- overlayStudentImage.style.opacity=String(opacity);
- document.getElementById("overlayModelTag").textContent="CAPS · "+(model.processed_spectrogram_url?"DEPURADO":"ORIGINAL");
- document.getElementById("overlayStudentTag").textContent="ALUMNO · "+(sample.processed_spectrogram_url?"DEPURADO":"ORIGINAL");
- document.getElementById("overlayScaleTag").textContent=(model.duration_ms||"—")+" ms";
- overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
- overlaySetStatus(compatibility.text+(compatibility.legacy?"":" Se muestran copias de visualización; los archivos originales de la bóveda no se modifican."));
+   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
+   overlaySetStatus(compatibility.text+" Ambas imágenes fueron reconstruidas desde el audio, sin estirar ni deformar las imágenes originales.");
+  };
+  overlayModelImage.onerror=overlayStudentImage.onerror=()=>{
+   if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus("No se pudo mostrar una de las imágenes reconstruidas.",true);}
+  };
+  overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
+  overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
+  overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
+  const segmentDuration=Number(model.duration_ms||model.processing_metadata?.durationMs||1200);
+  overlaySegmentStart.max=String(Math.max(0,segmentDuration-80));overlaySegmentEnd.max=String(segmentDuration);
+  overlaySegmentStart.value="0";overlaySegmentEnd.value=String(segmentDuration);overlayUpdateSegmentLabel();
+  const opacity=Number(document.getElementById("overlayOpacity").value)/100;
+  overlayStudentImage.style.opacity=String(opacity);
+  document.getElementById("overlayModelTag").textContent="CAPS · RECALIBRADO";
+  document.getElementById("overlayStudentTag").textContent="ALUMNO · RECALIBRADO";
+  document.getElementById("overlayScaleTag").textContent="1200 × 512 · FFT 2048 · 20–20000 Hz*";
+ }catch(error){
+  if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus(error?.message||"No se pudieron reconstruir los espectrogramas calibrados.",true);}
+ }
 }
 document.getElementById("overlayTab").addEventListener("click",()=>setVaultTab("overlay"));
 setVaultTab=function(tab){
