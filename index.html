@@ -742,7 +742,7 @@ async function captureOfficialModel() {
     const [audioBlob,imageBlob]=await Promise.all([audioReady,imageReady]);
     const cleaner=modelFrame.contentWindow?.CAPSAudioCleaner;
     if(!cleaner?.processAudio)throw new Error("El depurador acústico compartido no está disponible. Actualiza el laboratorio e inténtalo nuevamente.");
-    const cleaned=await cleaner.processAudio(audioBlob);
+    const cleaned=await cleaner.processAudio(audioBlob,{fftSize:spec.analyserView?.analyser?.fftSize??2048,minimumFrequencyHz:spec.freqStart??20,maximumFrequencyHz:spec.freqEnd??20000});
     pendingModelCapture={audioBlob,imageBlob,processedAudioBlob:cleaned.processedAudio,processedImageBlob:cleaned.processedSpectrogram,quality:cleaned.quality,processingMetadata:cleaned.metadata,durationMs:1200,capturedAt:new Date().toISOString()};
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
