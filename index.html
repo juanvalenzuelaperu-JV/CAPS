@@ -328,6 +328,7 @@ function createSampleCard(record) {
     record.phoneme ? "Fonema /" + record.phoneme + "/" : "",
     record.phoneme_category ? record.phoneme_category.toUpperCase() : "",
     record.quality_status ? "QUALITY · "+record.quality_status.toUpperCase() : "",
+    record.processing_metadata?.selectedSegment ? "SEGMENT · "+record.processing_metadata.selectedSegment.startMs+"–"+record.processing_metadata.selectedSegment.endMs+" ms" : "",
     record.participant_code ? "Participant " + record.participant_code : "",
     record.duration_ms ? (record.duration_ms / 1000).toFixed(1) + " s" : "",
     record.capture_source || ""
