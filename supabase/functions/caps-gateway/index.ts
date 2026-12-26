@@ -102,9 +102,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const capturedAtRaw = String(form.get("captured_at") ?? "").trim();
   const recordedAt = String(form.get("recorded_at") ?? "").trim();
   const rawTechnical = String(form.get("technical_metadata") ?? "{}");
-  const processedAudio = form.get("processed_audio");
-  const processedImage = form.get("processed_spectrogram");
-  const rawProcessing = String(form.get("processing_metadata") ?? "{}");
+    const rawProcessing = String(form.get("processing_metadata") ?? "{}");
   if (rawProcessing.length > 20000) throw new Error("Acoustic cleaning report is too large");
   const rawGroups = String(form.get("group_codes") ?? "[]");
   const image = form.get("spectrogram");
@@ -118,12 +116,9 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (!Object.prototype.hasOwnProperty.call(allowed, category) || !allowed[category].includes(phoneme)) {
     throw new Error("Invalid British English IPA category or phoneme");
   }
-  if (durationMs !== 1200) throw new Error("CAPS currently accepts captures of exactly 1200 ms");
-  if (!(image instanceof File) || !(audio instanceof File) || !(processedAudio instanceof File) || !(processedImage instanceof File)) throw new Error("Original and processed audio/spectrogram files are required");
-  if (image.type.toLowerCase() !== "image/png" || processedImage.type.toLowerCase() !== "image/png") throw new Error("Both spectrogram files must be PNG images");
-  if (processedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Processed audio must be WAV");
-  if (processedAudio.size < 1 || processedAudio.size > 5 * 1024 * 1024 || processedImage.size < 1 || processedImage.size > 8 * 1024 * 1024) throw new Error("Processed files exceed the allowed size");
-  if (processedAudio.size < 1 || processedAudio.size > 5 * 1024 * 1024 || processedImage.size < 1 || processedImage.size > 8 * 1024 * 1024) throw new Error("Processed files exceed the allowed size");
+  if (!Number.isInteger(durationMs) || durationMs < 20 || durationMs > 1200) throw new Error("Voice segments must be between 20 ms and 1200 ms");
+  if (!(image instanceof File) || !(audio instanceof File)) throw new Error("The selected voice segment and its spectrogram are required");
+  if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
   let processing: Record<string, unknown>;
   try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
   const quality = processing?.quality as Record<string, unknown> | undefined;
@@ -163,8 +158,6 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const imagePath = folderPath + "/espectrograma.png";
   const audioPath = folderPath + "/audio_original." + audioExt;
   const metadataPath = folderPath + "/informacion_muestra.json";
-  const processedAudioPath = folderPath + "/audio_procesado.wav";
-  const processedImagePath = folderPath + "/espectrograma_procesado.png";
   const metadata = {
     sample_id: id,
     source_capture_id: captureId,
@@ -181,13 +174,11 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     audio_mime_type: audioMime,
     spectrogram_mime_type: "image/png",
     duration_ms: durationMs,
-    audio_file: "audio_original." + audioExt,
+    audio_file: "audio_segment." + audioExt,
     spectrogram_file: "espectrograma.png",
     technical_metadata: technical,
     processing_metadata: processing,
     quality_status: quality.status,
-    processed_audio_file: "audio_procesado.wav",
-    processed_spectrogram_file: "espectrograma_procesado.png",
   };
   const imageBucket = admin.storage.from("caps-spectrograms");
   const audioBucket = admin.storage.from("caps-audio");
@@ -202,12 +193,6 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   const audioUpload = await audioBucket.upload(audioPath, await audio.arrayBuffer(), { contentType: audioMime, upsert: false });
   if (audioUpload.error) { await cleanup(); throw audioUpload.error; }
   uploaded.push({ bucket: audioBucket, path: audioPath });
-  const processedAudioUpload = await audioBucket.upload(processedAudioPath, await processedAudio.arrayBuffer(), { contentType: "audio/wav", upsert: false });
-  if (processedAudioUpload.error) { await cleanup(); throw processedAudioUpload.error; }
-  uploaded.push({ bucket: audioBucket, path: processedAudioPath });
-  const processedImageUpload = await imageBucket.upload(processedImagePath, await processedImage.arrayBuffer(), { contentType: "image/png", upsert: false });
-  if (processedImageUpload.error) { await cleanup(); throw processedImageUpload.error; }
-  uploaded.push({ bucket: imageBucket, path: processedImagePath });
   const metadataUpload = await metadataBucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
   if (metadataUpload.error) { await cleanup(); throw metadataUpload.error; }
   uploaded.push({ bucket: metadataBucket, path: metadataPath });
@@ -226,8 +211,6 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
     technical_metadata: technical,
     processing_metadata: processing,
     quality_status: quality.status,
-    processed_audio_path: processedAudioPath,
-    processed_spectrogram_path: processedImagePath,
     captured_at: capturedAt,
     capture_source: "school_portal",
     duration_ms: durationMs,
@@ -264,9 +247,7 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const capturedAtRaw = String(form.get("captured_at") ?? "").trim();
   const audio = form.get("audio");
   const image = form.get("spectrogram");
-  const processedAudio = form.get("processed_audio");
-  const processedImage = form.get("processed_spectrogram");
-  const rawProcessing = String(form.get("processing_metadata") ?? "{}");
+    const rawProcessing = String(form.get("processing_metadata") ?? "{}");
   if (rawProcessing.length > 20000) throw new Error("Acoustic cleaning report is too large");
   const allowed = {
     vocales: ["ɪ","e","æ","ʌ","ɒ","ʊ","ə","iː","ɑː","ɔː","uː","ɜː"],
@@ -277,11 +258,9 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     throw new Error("Invalid British English IPA category or phoneme");
   }
   if (!/^[\p{L}\p{N}_ -]{1,80}$/u.test(folderName)) throw new Error("Invalid model folder name");
-  if (durationMs !== 1200) throw new Error("Official model captures must be exactly 1200 ms");
-  if (!(audio instanceof File) || !(image instanceof File) || !(processedAudio instanceof File) || !(processedImage instanceof File)) throw new Error("Original and processed audio/spectrogram files are required");
-  if (image.type.toLowerCase() !== "image/png" || processedImage.type.toLowerCase() !== "image/png") throw new Error("Both spectrogram files must be PNG images");
-  if (processedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Processed audio must be WAV");
-  if (processedAudio.size < 1 || processedAudio.size > 5 * 1024 * 1024 || processedImage.size < 1 || processedImage.size > 8 * 1024 * 1024) throw new Error("Processed files exceed the allowed size");
+  if (!Number.isInteger(durationMs) || durationMs < 20 || durationMs > 1200) throw new Error("Official voice segments must be between 20 ms and 1200 ms");
+  if (!(audio instanceof File) || !(image instanceof File)) throw new Error("The selected official voice segment and its spectrogram are required");
+  if (image.type.toLowerCase() !== "image/png") throw new Error("The spectrogram must be a PNG image");
   let processing: Record<string, unknown>;
   try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
   const quality = processing?.quality as Record<string, unknown> | undefined;
@@ -309,8 +288,6 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const audioPath = folderPath + "/audio_oficial." + audioExt;
   const imagePath = folderPath + "/espectrograma.png";
   const metadataPath = folderPath + "/informacion_modelo.json";
-  const processedAudioPath = folderPath + "/audio_procesado.wav";
-  const processedImagePath = folderPath + "/espectrograma_procesado.png";
   const metadata = {
     model_id: id,
     category,
@@ -327,8 +304,6 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     spectrogram_file: "espectrograma.png",
     processing_metadata: processing,
     quality_status: quality.status,
-    processed_audio_file: "audio_procesado.wav",
-    processed_spectrogram_file: "espectrograma_procesado.png",
   };
   const bucket = admin.storage.from("caps-models");
   const uploaded: string[] = [];
@@ -338,12 +313,6 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
   const imageUpload = await bucket.upload(imagePath, await image.arrayBuffer(), { contentType: "image/png", upsert: false });
   if (imageUpload.error) { await bucket.remove(uploaded); throw imageUpload.error; }
   uploaded.push(imagePath);
-  const processedAudioUpload = await bucket.upload(processedAudioPath, await processedAudio.arrayBuffer(), { contentType: "audio/wav", upsert: false });
-  if (processedAudioUpload.error) { await bucket.remove(uploaded); throw processedAudioUpload.error; }
-  uploaded.push(processedAudioPath);
-  const processedImageUpload = await bucket.upload(processedImagePath, await processedImage.arrayBuffer(), { contentType: "image/png", upsert: false });
-  if (processedImageUpload.error) { await bucket.remove(uploaded); throw processedImageUpload.error; }
-  uploaded.push(processedImagePath);
   const metadataUpload = await bucket.upload(metadataPath, new Blob([JSON.stringify(metadata, null, 2)], { type: "application/json" }), { contentType: "application/json", upsert: false });
   if (metadataUpload.error) { await bucket.remove(uploaded); throw metadataUpload.error; }
   uploaded.push(metadataPath);
@@ -351,7 +320,6 @@ async function saveOfficialModel(admin: ReturnType<typeof createClient>, form: F
     id, category, phoneme, folder_name: folderName, folder_path: folderPath,
     audio_path: audioPath, spectrogram_path: imagePath, metadata_path: metadataPath,
     duration_ms: durationMs, audio_mime_type: audioMime, spectrogram_mime_type: "image/png",
-    processed_audio_path: processedAudioPath, processed_spectrogram_path: processedImagePath,
     processing_metadata: processing, quality_status: quality.status,
     researcher_name: researcher || null, captured_at: capturedAt
   }).select("*").single();
