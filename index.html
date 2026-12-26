@@ -683,7 +683,7 @@ async function reprocessOfficialModelSegment() {
     modelPreviewUrl=URL.createObjectURL(pendingModelCapture.audioBlob);modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
     modelProcessedSpectrogramUrl=URL.createObjectURL(cleaned.processedSpectrogram);modelProcessedSpectrogramPreview.src=modelProcessedSpectrogramUrl;
-    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ");
+    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ")+" · Reducción de ruido "+(cleaned.metadata.noiseReduction.applied?"aplicada (≤3 dB)":"no aplicada para proteger rasgos fonéticos");
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
     setModelCaptureStatus("Segmento actualizado. La captura completa permanece intacta y alineada.");
