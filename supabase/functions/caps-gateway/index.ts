@@ -397,10 +397,91 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, id: record.id }, 201, origin);
     }
 
+    const body = contentType.includes("application/json") ? await req.json() : {};
+    const action = typeof body.action === "string" ? body.action : "";
+
+    // Student profiles arrive only through the authenticated School relay.
+    // The ingest credential remains server-side and is never exposed to the browser.
+    if (action === "student_profile_get" || action === "student_profile_save") {
+      const expectedKey = Deno.env.get("CAPS_INGEST_KEY") ?? "";
+      const suppliedKey = req.headers.get("x-caps-ingest-key") ?? "";
+      if (!expectedKey || !suppliedKey || !sameSecret(expectedKey, suppliedKey)) {
+        return json({ error: "Fuente de recepción no autorizada." }, 401, origin);
+      }
+
+      const participantCode = typeof body.participant_code === "string" ? body.participant_code.trim() : "";
+      const capsId = typeof body.caps_id === "string" ? body.caps_id.trim() : "";
+      const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
+      if (!/^S-[0-9a-f]{24}$/.test(participantCode) || !/^CAPS-[A-Za-z0-9_-]{1,80}$/.test(capsId) || fullName.length < 2 || fullName.length > 160) {
+        return json({ error: "Identificación del participante no válida." }, 400, origin);
+      }
+
+      const admin = getAdmin();
+      if (action === "student_profile_get") {
+        const { data: profile, error } = await admin.from("student_technical_profiles")
+          .select("*").eq("participant_code", participantCode).maybeSingle();
+        if (error) throw error;
+        return json({ ok: true, complete: Boolean(profile), profile: profile ?? null }, 200, origin);
+      }
+
+      const input = body.profile && typeof body.profile === "object" && !Array.isArray(body.profile) ? body.profile : {};
+      const value = (key: string, max: number) => typeof input[key] === "string" ? input[key].trim().slice(0, max) : "";
+      const numberValue = (key: string, optional = false) => {
+        const raw = input[key];
+        if ((raw === "" || raw === null || raw === undefined) && optional) return null;
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) ? parsed : null;
+      };
+      const age = numberValue("age");
+      const sex = value("sex", 40).toLowerCase();
+      const secondLevel = value("secondLanguageLevel", 20);
+      const profileRow = {
+        participant_code: participantCode,
+        caps_id: capsId,
+        full_name: fullName,
+        age,
+        sex,
+        mother_tongue: value("motherTongue", 160),
+        country_of_residence: value("countryOfResidence", 120),
+        other_languages: value("otherLanguage", 500),
+        second_language_level: secondLevel || null,
+        current_city: value("currentCity", 160),
+        years_in_current_city: numberValue("yearsInCurrentCity"),
+        previous_city: value("previousCity", 160) || null,
+        years_in_previous_city: numberValue("yearsInPreviousCity", true),
+        father_city_of_birth: value("fatherCityOfBirth", 160),
+        father_years_in_birth_city: numberValue("fatherYearsInBirthCity"),
+        father_languages_exposed: value("fatherLanguagesExposed", 500),
+        mother_city_of_birth: value("motherCityOfBirth", 160),
+        mother_years_in_birth_city: numberValue("motherYearsInBirthCity"),
+        mother_languages_exposed: value("motherLanguagesExposed", 500),
+      };
+      const requiredText = [
+        profileRow.mother_tongue, profileRow.country_of_residence, profileRow.other_languages,
+        profileRow.current_city, profileRow.father_city_of_birth, profileRow.father_languages_exposed,
+        profileRow.mother_city_of_birth, profileRow.mother_languages_exposed,
+      ];
+      const requiredNumbers = [
+        profileRow.years_in_current_city, profileRow.father_years_in_birth_city,
+        profileRow.mother_years_in_birth_city,
+      ];
+      if (!Number.isInteger(age) || age! < 1 || age! > 120 || !["male", "female"].includes(sex) ||
+          requiredText.some(item => !item) || requiredNumbers.some(item => item === null || item < 0) ||
+          (profileRow.years_in_previous_city !== null && profileRow.years_in_previous_city < 0) ||
+          (secondLevel && !["Basic", "Intermediate", "Advanced"].includes(secondLevel))) {
+        return json({ error: "Completa todos los campos obligatorios de la ficha técnica con valores válidos." }, 400, origin);
+      }
+
+      const { data: saved, error } = await admin.from("student_technical_profiles")
+        .upsert(profileRow, { onConflict: "participant_code" }).select("*").single();
+      if (error) throw error;
+      return json({ ok: true, complete: true, profile: saved }, 200, origin);
+    }
+
     const secret = Deno.env.get("CAPS_ACCESS_KEY");
     if (!secret) return json({ error: "La autenticación de CAPS no está configurada." }, 503, origin);
-    const body = await req.json();
-    const action = typeof body.action === "string" ? body.action : "";
+    const actionBody = body;
+    const action = typeof actionBody.action === "string" ? actionBody.action : "";
 
     if (action === "login") {
       const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown").slice(0, 100);
