@@ -209,6 +209,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div id="modelCapturePreview" class="capture-preview">
               <div class="capture-status">AUDIO ORIGINAL</div><audio id="modelPreviewAudio" controls preload="metadata"></audio>
               <div class="capture-status">AUDIO DEPURADO</div><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma depurado" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
+              <div id="modelSegmentControls" class="capture-status"><strong>SEGMENTO DE ANÁLISIS</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><label>Inicio <input id="modelSegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label><label>Fin <input id="modelSegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label></div><div id="modelSegmentValue" style="color:#f4d38a">0–1200 ms · línea temporal completa conservada</div></div>
               <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
                 <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
@@ -498,6 +499,10 @@ const modelCapturePreview = document.getElementById("modelCapturePreview");
 const modelPreviewAudio = document.getElementById("modelPreviewAudio");
 const modelProcessedPreviewAudio = document.getElementById("modelProcessedPreviewAudio");
 const modelCaptureQuality = document.getElementById("modelCaptureQuality");
+const modelSegmentStart = document.getElementById("modelSegmentStart");
+const modelSegmentEnd = document.getElementById("modelSegmentEnd");
+const modelSegmentValue = document.getElementById("modelSegmentValue");
+let modelSegmentProcessingBusy = false;
 const modelProcessedSpectrogramPreview = document.getElementById("modelProcessedSpectrogramPreview");
 let modelProcessedSpectrogramUrl = null;
 let modelProcessedPreviewUrl = null;
@@ -660,6 +665,34 @@ function clearModelPreview() {
   if(modelProcessedPreviewUrl) URL.revokeObjectURL(modelProcessedPreviewUrl);
   modelPreviewUrl=null;modelProcessedPreviewUrl=null;
 }
+function updateModelSegmentLabel() {
+  modelSegmentValue.textContent=Number(modelSegmentStart.value)+"–"+Number(modelSegmentEnd.value)+" ms · línea temporal completa conservada";
+}
+async function reprocessOfficialModelSegment() {
+  if(!pendingModelCapture||modelSegmentProcessingBusy)return;
+  modelSegmentProcessingBusy=true;modelSegmentStart.disabled=true;modelSegmentEnd.disabled=true;
+  try {
+    const calibration=pendingModelCapture.processingMetadata?.spectrogram||{};
+    const cleaned=await modelFrame.contentWindow.CAPSAudioCleaner.processAudio(pendingModelCapture.audioBlob,{
+      fftSize:calibration.fftSize||2048,minimumFrequencyHz:calibration.minimumFrequencyHz||20,maximumFrequencyHz:calibration.maximumFrequencyHz||20000,
+      segmentStartMs:Number(modelSegmentStart.value),segmentEndMs:Number(modelSegmentEnd.value)
+    });
+    pendingModelCapture.processedAudioBlob=cleaned.processedAudio;pendingModelCapture.processedImageBlob=cleaned.processedSpectrogram;
+    pendingModelCapture.quality=cleaned.quality;pendingModelCapture.processingMetadata=cleaned.metadata;
+    clearModelPreview();
+    modelPreviewUrl=URL.createObjectURL(pendingModelCapture.audioBlob);modelPreviewAudio.src=modelPreviewUrl;
+    modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
+    modelProcessedSpectrogramUrl=URL.createObjectURL(cleaned.processedSpectrogram);modelProcessedSpectrogramPreview.src=modelProcessedSpectrogramUrl;
+    modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ");
+    modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
+    document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
+    setModelCaptureStatus("Segmento actualizado. La captura completa permanece intacta y alineada.");
+  } catch(error) { setModelCaptureStatus(error?.message||"No se pudo analizar el segmento seleccionado.",true); }
+  finally { modelSegmentProcessingBusy=false;modelSegmentStart.disabled=false;modelSegmentEnd.disabled=false; }
+}
+modelSegmentStart.addEventListener("input",()=>{if(Number(modelSegmentStart.value)>Number(modelSegmentEnd.value)-80)modelSegmentEnd.value=String(Number(modelSegmentStart.value)+80);updateModelSegmentLabel();});
+modelSegmentEnd.addEventListener("input",()=>{if(Number(modelSegmentEnd.value)<Number(modelSegmentStart.value)+80)modelSegmentStart.value=String(Number(modelSegmentEnd.value)-80);updateModelSegmentLabel();});
+modelSegmentStart.addEventListener("change",reprocessOfficialModelSegment);modelSegmentEnd.addEventListener("change",reprocessOfficialModelSegment);
 function setModelCaptureBusy(value) {
   modelCaptureBusy=value;
   const button=document.getElementById("captureOfficialButton");
@@ -704,6 +737,7 @@ async function captureOfficialModel() {
   setModelCaptureBusy(true);
   modelCapturePreview.style.display="none";
   pendingModelCapture=null;
+  modelSegmentStart.value="0";modelSegmentEnd.value="1200";updateModelSegmentLabel();
   document.getElementById("modelSaveOpenButton").disabled=false;
   modelCaptureQuality.textContent="";
   clearModelPreview();
@@ -749,6 +783,7 @@ async function captureOfficialModel() {
     if(!cleaner?.processAudio)throw new Error("El depurador acústico compartido no está disponible. Actualiza el laboratorio e inténtalo nuevamente.");
     const cleaned=await cleaner.processAudio(audioBlob,{fftSize:spec.analyserView?.analyser?.fftSize??2048,minimumFrequencyHz:spec.freqStart??20,maximumFrequencyHz:spec.freqEnd??20000});
     pendingModelCapture={audioBlob,imageBlob,processedAudioBlob:cleaned.processedAudio,processedImageBlob:cleaned.processedSpectrogram,quality:cleaned.quality,processingMetadata:cleaned.metadata,durationMs:1200,capturedAt:new Date().toISOString()};
+    modelSegmentStart.value="0";modelSegmentEnd.value="1200";updateModelSegmentLabel();
     modelPreviewUrl=URL.createObjectURL(audioBlob);
     modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);
