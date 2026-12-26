@@ -208,7 +208,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div id="modelCaptureStatus" class="capture-status" role="status" aria-live="polite">La grabación y el espectrograma se prepararán juntos. No se enviará nada hasta guardar el modelo.</div>
             <div id="modelCapturePreview" class="capture-preview">
               <div class="capture-status">AUDIO ORIGINAL</div><audio id="modelPreviewAudio" controls preload="metadata"></audio>
-              <div class="capture-status">AUDIO DEPURADO</div><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio>
+              <div class="capture-status">AUDIO DEPURADO</div><audio id="modelProcessedPreviewAudio" controls preload="metadata" aria-label="Audio depurado" style="width:100%;margin-top:7px"></audio><img id="modelProcessedSpectrogramPreview" alt="Espectrograma depurado" style="display:block;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:7px;background:#07111e">
               <div id="modelCaptureQuality" class="capture-status" role="status"></div>
               <div class="capture-preview-actions">
                 <button class="btn btn-quiet" id="modelTryAgain" type="button">TRY AGAIN</button>
@@ -498,6 +498,8 @@ const modelCapturePreview = document.getElementById("modelCapturePreview");
 const modelPreviewAudio = document.getElementById("modelPreviewAudio");
 const modelProcessedPreviewAudio = document.getElementById("modelProcessedPreviewAudio");
 const modelCaptureQuality = document.getElementById("modelCaptureQuality");
+const modelProcessedSpectrogramPreview = document.getElementById("modelProcessedSpectrogramPreview");
+let modelProcessedSpectrogramUrl = null;
 let modelProcessedPreviewUrl = null;
 
 function openModelModal(id) { document.getElementById(id)?.classList.add("open"); }
@@ -651,6 +653,9 @@ function clearModelPreview() {
   modelProcessedPreviewAudio.pause();
   modelProcessedPreviewAudio.removeAttribute("src");
   modelProcessedPreviewAudio.load();
+  modelProcessedSpectrogramPreview.removeAttribute("src");
+  if(modelProcessedSpectrogramUrl)URL.revokeObjectURL(modelProcessedSpectrogramUrl);
+  modelProcessedSpectrogramUrl=null;
   if(modelPreviewUrl) URL.revokeObjectURL(modelPreviewUrl);
   if(modelProcessedPreviewUrl) URL.revokeObjectURL(modelProcessedPreviewUrl);
   modelPreviewUrl=null;modelProcessedPreviewUrl=null;
@@ -748,6 +753,8 @@ async function captureOfficialModel() {
     modelPreviewAudio.src=modelPreviewUrl;
     modelProcessedPreviewUrl=URL.createObjectURL(cleaned.processedAudio);
     modelProcessedPreviewAudio.src=modelProcessedPreviewUrl;
+    modelProcessedSpectrogramUrl=URL.createObjectURL(cleaned.processedSpectrogram);
+    modelProcessedSpectrogramPreview.src=modelProcessedSpectrogramUrl;
     modelCaptureQuality.textContent="CONTROL DE CALIDAD · "+cleaned.quality.status.toUpperCase()+" · Voz activa "+Math.round(cleaned.quality.activeVoiceRatio*100)+"% · S/R estimada "+cleaned.quality.estimatedSnrDb+" dB. "+cleaned.quality.reasons.join(" ");
     modelCaptureQuality.style.color=cleaned.quality.status==="accepted"?"#8ee0ad":cleaned.quality.status==="recoverable"?"#f4d38a":"#ff9b9b";
     document.getElementById("modelSaveOpenButton").disabled=cleaned.quality.status==="repeat";
