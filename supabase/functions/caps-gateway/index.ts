@@ -120,7 +120,7 @@ async function saveIncomingSample(admin: ReturnType<typeof createClient>, form: 
   if (durationMs !== 1200) throw new Error("CAPS currently accepts captures of exactly 1200 ms");
   if (!(image instanceof File) || !(audio instanceof File) || !(processedAudio instanceof File) || !(processedImage instanceof File)) throw new Error("Original and processed audio/spectrogram files are required");
   if (image.type.toLowerCase() !== "image/png" || processedImage.type.toLowerCase() !== "image/png") throw new Error("Both spectrogram files must be PNG images");
-  if (mimeBase(processedAudio.type) !== "audio/wav") throw new Error("Processed audio must be WAV");
+  if (processedAudio.type.split(";")[0].trim().toLowerCase() !== "audio/wav") throw new Error("Processed audio must be WAV");
   if (processedAudio.size < 1 || processedAudio.size > 5 * 1024 * 1024 || processedImage.size < 1 || processedImage.size > 8 * 1024 * 1024) throw new Error("Processed files exceed the allowed size");
   let processing: Record<string, unknown>;
   try { processing = JSON.parse(rawProcessing); } catch { throw new Error("Invalid acoustic cleaning report"); }
