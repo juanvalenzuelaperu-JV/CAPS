@@ -596,7 +596,18 @@ function showModelDetails(model) {
   metadataLink.href = model.metadata_url; metadataLink.target = "_blank"; metadataLink.rel = "noopener noreferrer";
   metadataLink.textContent = "Abrir ficha de información JSON";
   metadataLink.style.cssText = "display:inline-block;margin-top:10px;color:var(--cyan);font-size:11px;text-decoration:underline";
-  files.append(audioTitle,audio,imageTitle,image,metadataLink);
+  files.append(audioTitle,audio,imageTitle,image);
+  if(model.processed_audio_url){
+    const cleanedTitle=document.createElement("p");cleanedTitle.textContent="Audio depurado";cleanedTitle.style.cssText="font-size:11px;color:var(--muted);margin:12px 0 5px";
+    const cleanedAudio=document.createElement("audio");cleanedAudio.controls=true;cleanedAudio.preload="none";cleanedAudio.src=model.processed_audio_url;
+    files.append(cleanedTitle,cleanedAudio);
+  }
+  if(model.processed_spectrogram_url){
+    const cleanedImageTitle=document.createElement("p");cleanedImageTitle.textContent="Espectrograma depurado";cleanedImageTitle.style.cssText="font-size:11px;color:var(--muted);margin:12px 0 5px";
+    const cleanedImage=document.createElement("img");cleanedImage.src=model.processed_spectrogram_url;cleanedImage.alt="Espectrograma depurado oficial";cleanedImage.style.cssText="display:block;width:100%;height:auto;border-radius:8px";
+    files.append(cleanedImageTitle,cleanedImage);
+  }
+  files.append(metadataLink);
   const props = document.createElement("dl");
   props.className = "model-properties";
   const values = [
@@ -609,6 +620,7 @@ function showModelDetails(model) {
     ["Duración",(Number(model.duration_ms)/1000).toFixed(1)+" s"],
     ["Formato de audio",model.audio_mime_type],
     ["Estado","Modelo oficial CAPS"],
+    ["Control de calidad",String(model.quality_status || "No disponible").toUpperCase()],
     ["Identificador",model.id]
   ];
   values.forEach(([key,value]) => {
