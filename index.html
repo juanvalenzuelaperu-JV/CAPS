@@ -827,17 +827,22 @@ document.querySelectorAll("[data-close-modal]").forEach(button => button.addEven
 document.querySelectorAll(".model-modal").forEach(modal => modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("open"); }));
 
 function setVaultTab(tab) {
-  const models = tab === "models";
-  document.getElementById("samplesTab").classList.toggle("active", !models);
+  const overlay = tab === "overlay", models = tab === "models", samples = tab === "samples";
+  document.getElementById("samplesTab").classList.toggle("active", samples);
   document.getElementById("modelsTab").classList.toggle("active", models);
-  document.getElementById("samplesTab").setAttribute("aria-selected", String(!models));
+  document.getElementById("overlayTab").classList.toggle("active", overlay);
+  document.getElementById("samplesTab").setAttribute("aria-selected", String(samples));
   document.getElementById("modelsTab").setAttribute("aria-selected", String(models));
-  document.getElementById("samplesView").classList.toggle("active", !models);
+  document.getElementById("overlayTab").setAttribute("aria-selected", String(overlay));
+  document.getElementById("samplesView").classList.toggle("active", samples);
   document.getElementById("modelsView").classList.toggle("active", models);
+  document.getElementById("overlayView").classList.toggle("active", overlay);
   if (models) loadModels();
+  if (overlay && typeof overlayRefreshPhonemes === "function") overlayRefreshPhonemes();
 }
 document.getElementById("samplesTab").addEventListener("click", () => setVaultTab("samples"));
 document.getElementById("modelsTab").addEventListener("click", () => setVaultTab("models"));
+document.getElementById("overlayTab").addEventListener("click", () => setVaultTab("overlay"));
 
 async function loadModels() {
   if (!sessionToken) return;
@@ -1664,21 +1669,7 @@ document.getElementById("overlayEvaluateButton").addEventListener("click",async(
  }finally{button.disabled=false;button.textContent="EVALUAR";}
 });
 
-document.getElementById("overlayTab").addEventListener("click",()=>setVaultTab("overlay"));
-setVaultTab=function(tab){
- const overlay=tab==="overlay",models=tab==="models",samples=tab==="samples";
- document.getElementById("samplesTab").classList.toggle("active",samples);
- document.getElementById("modelsTab").classList.toggle("active",models);
- document.getElementById("overlayTab").classList.toggle("active",overlay);
- document.getElementById("samplesTab").setAttribute("aria-selected",String(samples));
- document.getElementById("modelsTab").setAttribute("aria-selected",String(models));
- document.getElementById("overlayTab").setAttribute("aria-selected",String(overlay));
- document.getElementById("samplesView").classList.toggle("active",samples);
- document.getElementById("modelsView").classList.toggle("active",models);
- document.getElementById("overlayView").classList.toggle("active",overlay);
- if(models)loadModels();
- if(overlay)overlayRefreshPhonemes();
-};
+
 overlayPhoneme.addEventListener("change",overlayOnPhonemeChange);
 overlayModelSelect.addEventListener("change",overlayRender);
 overlaySampleSelect.addEventListener("change",overlayRender);
