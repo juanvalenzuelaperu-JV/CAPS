@@ -160,7 +160,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-field label{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
 .overlay-field select{width:100%;padding:11px;background:#091523;border:1px solid var(--line);border-radius:6px;color:var(--white);min-width:0}
 .overlay-stage-wrap{background:#E1E5E9;border:1px solid #cbd5df;border-radius:10px;padding:12px;margin-top:14px}
-.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#E1E5E9;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
+.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;min-height:180px;max-height:420px;overflow:hidden;background:#E1E5E9;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
 .overlay-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .overlay-stage .overlay-student{opacity:.5}
 .overlay-stage img{transform-origin:center center;transition:transform .15s ease}
@@ -1366,36 +1366,6 @@ async function overlayCalibratedImage(item,label){
  overlayGeneratedUrls.push(processedUrl);
  return {url:processedUrl,originalUrl:imageUrl,metadata:{captureMode:"stored_original_image",imageProcessing:"temporary_prominent_mountain_isolation"}};
 }
-async function overlayCropPairToContent(){
- const images=[overlayModelImage,overlayStudentImage];
- const bounds=images.map(image=>{
-  const canvas=document.createElement("canvas");
-  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true});
-  ctx.drawImage(image,0,0);
-  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-  let minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
-  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-   if(data[(y*canvas.width+x)*4+3]>16){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
-  }
-  return maxX<0?{left:0,top:0,right:1,bottom:1}:{left:minX/canvas.width,top:minY/canvas.height,right:(maxX+1)/canvas.width,bottom:(maxY+1)/canvas.height};
- });
- let left=Math.min(...bounds.map(b=>b.left)),top=Math.min(...bounds.map(b=>b.top));
- let right=Math.max(...bounds.map(b=>b.right)),bottom=Math.max(...bounds.map(b=>b.bottom));
- const padX=(right-left)*.035,padY=(bottom-top)*.06;
- left=Math.max(0,left-padX);top=Math.max(0,top-padY);right=Math.min(1,right+padX);bottom=Math.min(1,bottom+padY);
- const ratio=(right-left)/(bottom-top);
- for(const image of images){
-  const sx=Math.round(left*image.naturalWidth),sy=Math.round(top*image.naturalHeight);
-  const sw=Math.max(1,Math.round((right-left)*image.naturalWidth)),sh=Math.max(1,Math.round((bottom-top)*image.naturalHeight));
-  const canvas=document.createElement("canvas");canvas.width=sw;canvas.height=sh;
-  const ctx=canvas.getContext("2d");ctx.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-  if(!blob)throw new Error("No se pudo ajustar temporalmente el área visible del espectrograma.");
-  const url=URL.createObjectURL(blob);overlayGeneratedUrls.push(url);image.src=url;await image.decode();
- }
- overlayStage.style.aspectRatio=ratio.toFixed(5);
-}
 async function overlayRender(){
  const sequence=++overlayRenderSequence;
  const model=allModels.find(x=>x.id===overlayModelSelect.value);
@@ -1418,8 +1388,7 @@ async function overlayRender(){
   overlayRawModelImage.src=modelResult.originalUrl;overlayRawStudentImage.src=sampleResult.originalUrl;
   await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode(),overlayRawModelImage.decode(),overlayRawStudentImage.decode()]);
   if(sequence!==overlayRenderSequence)return;
-  // Recorte visual común: ambas capas comparten los límites de sus píxeles visibles y conservan su escala relativa.
-  await overlayCropPairToContent();
+  // Se conserva el lienzo temporal completo y el eje fijo; no se recortan ni deforman las capas.
   overlayResetStudentTransform();
   overlayModelOffset={x:0,y:0};
   overlayModelScale=1;overlayStudentScale=1;overlayViewZoom=1;
