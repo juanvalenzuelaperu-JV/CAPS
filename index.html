@@ -1319,12 +1319,12 @@ async function overlayCalibratedImage(item,label){
  for(let p=0;p<total;p++){
   const i=p*4,r=pixels[i],g=pixels[i+1],bl=pixels[i+2];
   const hi=Math.max(r,g,bl),lo=Math.min(r,g,bl),chroma=hi-lo;
-  const deepIndigo=r<48&&g<65&&bl<105&&bl>r*1.2&&bl>g*1.06;
-  if(hi>=105&&chroma>=35&&!deepIndigo)candidate[p]=1;
+  const deepIndigo=r<58&&g<76&&bl<122&&bl>r*1.16&&bl>g*1.04;
+  if(hi>=130&&chroma>=50&&!deepIndigo)candidate[p]=1;
  }
- // Componentes conectados: cada región se evalúa por tamaño, extensión, intensidad y densidad.
+ // Segundo endurecimiento: exige trazos más intensos, extensos y compactos.
  const queue=new Int32Array(total);
- const minArea=Math.max(38,Math.floor(total*0.000075));
+ const minArea=Math.max(76,Math.floor(total*0.00015));
  for(let p=0;p<total;p++){
   if(!candidate[p]||visited[p])continue;
   let head=0,tail=0,minX=width,maxX=0,minY=height,maxY=0,peak=0,sum=0;
@@ -1344,8 +1344,8 @@ async function overlayCalibratedImage(item,label){
   }
   const boxWidth=maxX-minX+1,boxHeight=maxY-minY+1;
   const boxArea=boxWidth*boxHeight,density=tail/boxArea,mean=sum/tail;
-  const mountainLike=boxHeight>=Math.max(5,Math.round(height*.012))&&boxWidth>=4;
-  const prominent=tail>=minArea&&peak>=145&&mean>=112&&density>=.10&&mountainLike;
+  const mountainLike=boxHeight>=Math.max(10,Math.round(height*.024))&&boxWidth>=8;
+  const prominent=tail>=minArea&&peak>=180&&mean>=145&&density>=.20&&mountainLike;
   if(!prominent)for(let k=0;k<tail;k++)candidate[queue[k]]=0;
  }
  // Suaviza únicamente el borde de las regiones seleccionadas; no altera sus colores.
@@ -1395,14 +1395,14 @@ async function overlayRender(){
   document.getElementById("overlayStudentScaleValue").textContent="100%";
   overlayApplyModelTransform();overlayApplyStudentTransform();
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
-  overlaySetStatus(compatibility.text+" Se conservan únicamente las montañas cromáticas más sobresalientes; las señales débiles y regiones menores quedan transparentes. PNG temporal; originales intactos en Supabase.");
+  overlaySetStatus(compatibility.text+" Filtro de máxima exigencia: solo sobreviven montañas muy intensas, compactas y extensas; las señales secundarias quedan transparentes. PNG temporal; originales intactos en Supabase.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
   const opacity=Number(document.getElementById("overlayOpacity").value)/100;
   overlayStudentImage.style.opacity=String(opacity);
   document.getElementById("overlayModelTag").textContent="CAPS · VERSIÓN LIMPIA";
   document.getElementById("overlayStudentTag").textContent="ALUMNO · VERSIÓN LIMPIA";
-  document.getElementById("overlayScaleTag").textContent="PNG temporal · solo montañas sobresalientes · originales intactos";
+  document.getElementById("overlayScaleTag").textContent="PNG temporal · filtro de máxima exigencia · originales intactos";
  }catch(error){
   if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus(error?.message||"No se pudieron reconstruir los espectrogramas calibrados.",true);}
  }
