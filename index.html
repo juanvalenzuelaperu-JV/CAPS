@@ -179,6 +179,37 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-audio audio{width:100%;height:36px}
 .overlay-empty{padding:22px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:12px;text-align:center}
 @media(max-width:700px){.overlay-controls{grid-template-columns:1fr}.overlay-audio{grid-template-columns:1fr}.overlay-stage-wrap{padding:6px}}
+
+/* Overlay alignment, visual difference and evaluation */
+.overlay-layer-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(4,13,24,.28);font-size:11px;color:var(--muted);margin:12px 0}
+.overlay-layer-controls label{display:flex;align-items:center;gap:7px}
+.overlay-layer-controls input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+.overlay-layer-controls input[type=range]{accent-color:var(--gold)}
+.overlay-action{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.overlay-stage{aspect-ratio:auto;min-height:180px;touch-action:pan-y}
+.overlay-stage img{object-fit:contain;user-select:none;-webkit-user-drag:none}
+.overlay-stage .overlay-student{cursor:grab;touch-action:none}
+.overlay-stage .overlay-student:active{cursor:grabbing}
+.overlay-stage .overlay-diff-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.overlay-stage .overlay-student.is-hidden{display:none}
+.overlay-report{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}
+.overlay-report.open{display:flex}
+.overlay-report-card{width:min(850px,100%);max-height:92vh;overflow:auto;background:#102239;border:1px solid rgba(217,182,107,.6);border-radius:14px;padding:22px;box-shadow:0 24px 90px rgba(0,0,0,.6)}
+.overlay-report-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.overlay-report-head h3{font-size:19px}.overlay-report-head p{font-size:11px;color:var(--muted);margin-top:4px}
+.overlay-score{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;margin:20px 0;padding:18px;background:rgba(4,13,24,.45);border:1px solid var(--line);border-radius:10px}
+.overlay-score-number{font-size:42px;font-weight:900;color:var(--gold);line-height:1}
+.overlay-meter{height:13px;border-radius:20px;background:linear-gradient(90deg,#9b424b 0 64%,#c58d43 64% 80%,#347e69 80% 100%);position:relative;overflow:hidden;margin:12px 0 7px}
+.overlay-meter-fill{height:100%;background:rgba(255,255,255,.88);mix-blend-mode:screen;border-radius:20px;width:0;transition:width .4s}
+.overlay-meter-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:9px}
+.overlay-metric-list{display:grid;gap:10px;margin:16px 0}
+.overlay-metric{display:grid;grid-template-columns:190px 1fr 48px;gap:10px;align-items:center;font-size:11px}
+.overlay-metric-track{height:7px;background:rgba(255,255,255,.1);border-radius:9px;overflow:hidden}
+.overlay-metric-track span{display:block;height:100%;background:var(--cyan);border-radius:9px}
+.overlay-report-note{padding:12px;border:1px solid rgba(103,214,229,.22);background:rgba(103,214,229,.06);border-radius:7px;color:#c7d9e6;font-size:11px;line-height:1.65;margin-top:12px}
+.overlay-report-close{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--white);border-radius:6px;padding:7px 11px;cursor:pointer}
+@media(max-width:620px){.overlay-score{grid-template-columns:1fr}.overlay-metric{grid-template-columns:115px 1fr 40px}.overlay-report-card{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -283,12 +314,23 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
             <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
           </div>
+          <div class="overlay-layer-controls">
+            <label><input id="overlayStudentVisible" type="checkbox" checked> Mostrar capa del alumno</label>
+            <span>Arrastra la imagen del alumno para encuadrarla libremente.</span>
+            <label>Escala <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
+            <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER ENCUADRE</button>
+          </div>
+          <div class="overlay-action">
+            <button class="btn btn-quiet" id="overlayAnalyzeButton" type="button">ANALIZAR DIFERENCIAS</button>
+            <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
+          </div>
           <div class="overlay-stage-wrap">
             <div id="overlayStage" class="overlay-stage mode-overlay">
-              <img id="overlayModelImage" class="overlay-model" alt="Espectrograma del modelo CAPS">
-              <img id="overlayStudentImage" class="overlay-student" alt="Espectrograma de la muestra del alumno">
+              <img id="overlayModelImage" class="overlay-model" alt="Espectrograma original del modelo CAPS">
+              <img id="overlayStudentImage" class="overlay-student" alt="Espectrograma original de la muestra del alumno">
+              <canvas id="overlayDiffCanvas" class="overlay-diff-canvas" aria-label="Resaltado visual de diferencias de imagen" hidden></canvas>
             </div>
-            <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">ESCALA</span></div>
+            <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
           <div class="overlay-audio">
             <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" controls preload="none"></audio><button class="btn btn-quiet" id="overlayPlayModelSegment" type="button" style="margin-top:8px">REPRODUCIR SEGMENTO</button></div>
@@ -307,6 +349,12 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     </div>
   </section>
 
+<div class="overlay-report" id="overlayReport" role="dialog" aria-modal="true" aria-labelledby="overlayReportTitle">
+  <div class="overlay-report-card">
+    <div class="overlay-report-head"><div><h3 id="overlayReportTitle">Informe técnico de similitud</h3><p id="overlayReportSubtitle">Comparación experimental entre el modelo CAPS y la muestra del alumno.</p></div><button class="overlay-report-close" id="overlayReportClose" type="button">CERRAR</button></div>
+    <div id="overlayReportBody"></div>
+  </div>
+</div>
 <div class="model-modal" id="saveModelModal" role="dialog" aria-modal="true" aria-labelledby="saveModelTitle">
   <div class="model-modal-card">
     <div class="model-modal-top"><div><h3 id="saveModelTitle">Crear modelo fonético oficial</h3><p>Seleccione la categoría y el fonema del inventario IPA británico de referencia.</p></div><button class="model-modal-close" data-close-modal="saveModelModal" type="button" aria-label="Cerrar">✕</button></div>
@@ -1240,9 +1288,13 @@ async function overlayRender(){
   overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
   await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode()]);
   if(sequence!==overlayRenderSequence)return;
-  if(overlayModelImage.naturalWidth!==1200||overlayModelImage.naturalHeight!==512||overlayStudentImage.naturalWidth!==1200||overlayStudentImage.naturalHeight!==512){
-   overlayWorkspace.hidden=true;overlaySetStatus("La reconstrucción no produjo el formato calibrado esperado (1200 × 512 px). No se realizará una superposición deformada.",true);return;
-  }
+  // Se conservan las dimensiones nativas de cada archivo: no se exige una resolución fija ni se deforma la imagen.
+  overlayStage.style.aspectRatio=overlayModelImage.naturalWidth+" / "+overlayModelImage.naturalHeight;
+  overlayResetStudentTransform();
+  document.getElementById("overlayDiffCanvas").hidden=true;
+  document.getElementById("overlayStudentVisible").checked=true;
+  document.getElementById("overlayStudentScale").value="100";
+  document.getElementById("overlayStudentScaleValue").textContent="100%";
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
   overlaySetStatus(compatibility.text+" Se muestran las imágenes originales almacenadas, sin alterarlas.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
@@ -1259,6 +1311,157 @@ async function overlayRender(){
   if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus(error?.message||"No se pudieron reconstruir los espectrogramas calibrados.",true);}
  }
 }
+
+/* MANUAL ALIGNMENT, VISUAL DIFFERENCE MASK AND EXPERIMENTAL AUDIO EVALUATION */
+let overlayStudentOffset={x:0,y:0},overlayStudentScale=1,overlayDrag=null;
+function overlayResetStudentTransform(){
+ overlayStudentOffset={x:0,y:0};overlayStudentScale=1;
+ if(overlayStudentImage)overlayStudentImage.style.transform="translate(0px,0px) scale(1)";
+}
+function overlayApplyStudentTransform(){
+ overlayStudentImage.style.transform="translate("+overlayStudentOffset.x+"px,"+overlayStudentOffset.y+"px) scale("+overlayStudentScale+")";
+}
+overlayStudentImage.addEventListener("pointerdown",event=>{
+ if(!document.getElementById("overlayStudentVisible").checked)return;
+ overlayDrag={x:event.clientX,y:event.clientY,originX:overlayStudentOffset.x,originY:overlayStudentOffset.y};
+ overlayStudentImage.setPointerCapture(event.pointerId);
+});
+overlayStudentImage.addEventListener("pointermove",event=>{
+ if(!overlayDrag)return;
+ overlayStudentOffset.x=overlayDrag.originX+event.clientX-overlayDrag.x;
+ overlayStudentOffset.y=overlayDrag.originY+event.clientY-overlayDrag.y;
+ overlayApplyStudentTransform();
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStudentImage.addEventListener(type,()=>overlayDrag=null));
+document.getElementById("overlayStudentVisible").addEventListener("change",event=>{
+ overlayStudentImage.classList.toggle("is-hidden",!event.target.checked);
+ if(!event.target.checked)document.getElementById("overlayDiffCanvas").hidden=true;
+});
+document.getElementById("overlayStudentScale").addEventListener("input",event=>{
+ overlayStudentScale=Number(event.target.value)/100;
+ document.getElementById("overlayStudentScaleValue").textContent=event.target.value+"%";
+ overlayApplyStudentTransform();
+});
+document.getElementById("overlayResetPosition").addEventListener("click",()=>{
+ overlayResetStudentTransform();document.getElementById("overlayStudentScale").value="100";
+ document.getElementById("overlayStudentScaleValue").textContent="100%";
+});
+function overlayAnalyzeVisual(){
+ if(!overlayModelImage.naturalWidth||!overlayStudentImage.naturalWidth)throw new Error("Primero selecciona el modelo y la muestra.");
+ if(!document.getElementById("overlayStudentVisible").checked)throw new Error("Activa la capa del alumno para analizar la diferencia visual.");
+ const canvas=document.getElementById("overlayDiffCanvas"),stage=overlayStage;
+ const w=Math.max(1,Math.round(stage.clientWidth* Math.min(2,window.devicePixelRatio||1)));
+ const h=Math.max(1,Math.round(stage.clientHeight* Math.min(2,window.devicePixelRatio||1)));
+ canvas.width=w;canvas.height=h;canvas.hidden=false;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ const base=document.createElement("canvas");base.width=w;base.height=h;
+ const student=document.createElement("canvas");student.width=w;student.height=h;
+ const b=base.getContext("2d",{willReadFrequently:true}),a=student.getContext("2d",{willReadFrequently:true});
+ function drawContained(context,img,transform){
+  const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight)*(transform?.scale||1);
+  const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
+  const x=(w-dw)/2+(transform?.x||0)*w/stage.clientWidth;
+  const y=(h-dh)/2+(transform?.y||0)*h/stage.clientHeight;
+  context.drawImage(img,x,y,dw,dh);
+ }
+ drawContained(b,overlayModelImage);drawContained(a,overlayStudentImage,{x:overlayStudentOffset.x,y:overlayStudentOffset.y,scale:overlayStudentScale});
+ const bi=b.getImageData(0,0,w,h),ai=a.getImageData(0,0,w,h),out=ctx.createImageData(w,h);
+ let marked=0,valid=0;
+ for(let i=0;i<bi.data.length;i+=4){
+  if(bi.data[i+3]<20||ai.data[i+3]<20)continue;
+  valid++;
+  const d=(Math.abs(bi.data[i]-ai.data[i])+Math.abs(bi.data[i+1]-ai.data[i+1])+Math.abs(bi.data[i+2]-ai.data[i+2]))/3;
+  if(d>34){out.data[i]=255;out.data[i+1]=225;out.data[i+2]=35;out.data[i+3]=Math.min(220,90+d*.45);marked++;}
+ }
+ ctx.putImageData(out,0,0);
+ overlaySetStatus("Resaltado amarillo: "+(valid?Math.round(marked/valid*100):0)+"% de píxeles comparables presentan diferencia visual por encima del umbral. Es una guía de imagen, no una medición fonética ni el porcentaje de similitud acústica.");
+}
+document.getElementById("overlayAnalyzeButton").addEventListener("click",()=>{
+ try{overlayAnalyzeVisual();}catch(error){overlaySetStatus(error.message,true);}
+});
+function overlayFFT(real,imag){
+ const n=real.length;
+ for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[real[i],real[j]]=[real[j],real[i]];[imag[i],imag[j]]=[imag[j],imag[i]];}}
+ for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wlenR=Math.cos(angle),wlenI=Math.sin(angle);
+  for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const uR=real[i+j],uI=imag[i+j],vR=real[i+j+len/2]*wr-imag[i+j+len/2]*wi,vI=real[i+j+len/2]*wr+imag[i+j+len/2]*wi;real[i+j]=uR+vR;imag[i+j]=uI+vI;real[i+j+len/2]=uR-vR;imag[i+j+len/2]=uI-vI;const nr=wr*wlenR-wi*wlenI;wi=wr*wlenI+wi*wlenR;wr=nr;}}
+ }
+}
+async function overlayAudioFeatures(url){
+ const response=await fetch(url,{mode:"cors",cache:"force-cache"});
+ if(!response.ok)throw new Error("No se pudo leer el audio para la evaluación (HTTP "+response.status+").");
+ const bytes=await response.arrayBuffer(),AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)throw new Error("Este navegador no dispone de Web Audio API.");
+ const ac=new AudioCtx();
+ try{
+  const buffer=await ac.decodeAudioData(bytes.slice(0)),channels=[];
+  for(let c=0;c<buffer.numberOfChannels;c++)channels.push(buffer.getChannelData(c));
+  const sr=buffer.sampleRate,mono=new Float32Array(buffer.length);
+  for(let i=0;i<mono.length;i++){let v=0;for(const ch of channels)v+=ch[i];mono[i]=v/channels.length;}
+  const frame=Math.max(256,Math.round(sr*.025)),hop=Math.max(128,Math.round(sr*.01)),n=1024;
+  const spectra=[],energies=[],centroids=[];
+  for(let start=0;start+frame<=mono.length;start+=hop){
+   let rms=0;const re=new Float64Array(n),im=new Float64Array(n);
+   for(let j=0;j<frame;j++){const v=mono[start+j];rms+=v*v;const win=.5-.5*Math.cos(2*Math.PI*j/(frame-1));re[j]=v*win;}
+   overlayFFT(re,im);rms=Math.sqrt(rms/frame);energies.push(rms);
+   const spec=new Float32Array(180);let sum=0,weighted=0;
+   for(let k=1;k<=180;k++){const mag=Math.hypot(re[k],im[k]);spec[k-1]=Math.log1p(mag);sum+=mag;weighted+=mag*k*sr/n;}
+   const norm=Math.sqrt(spec.reduce((a,v)=>a+v*v,0))||1;
+   for(let k=0;k<spec.length;k++)spec[k]/=norm;
+   spectra.push(spec);centroids.push(sum?weighted/sum:0);
+  }
+  if(spectra.length<3)throw new Error("El audio es demasiado corto para extraer suficientes cuadros acústicos.");
+  const avg=new Float32Array(180);
+  spectra.forEach(row=>row.forEach((v,i)=>avg[i]+=v/spectra.length));
+  const meanEnergy=energies.reduce((a,v)=>a+v,0)/energies.length;
+  const env=energies.map(v=>v/(meanEnergy||1));
+  const centroid=centroids.reduce((a,v)=>a+v,0)/centroids.length;
+  return {spectrum:avg,envelope:env,centroid,duration:buffer.duration,frames:spectra.length};
+ }finally{await ac.close().catch(()=>{});}
+}
+function overlayCosine(a,b){let dot=0,aa=0,bb=0;for(let i=0;i<Math.min(a.length,b.length);i++){dot+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i];}return aa&&bb?Math.max(0,Math.min(1,dot/Math.sqrt(aa*bb))):0;}
+function overlayEnvelopeSimilarity(a,b){
+ const n=40,x=[],y=[];
+ for(let i=0;i<n;i++){x.push(a[Math.min(a.length-1,Math.floor(i*a.length/n))]);y.push(b[Math.min(b.length-1,Math.floor(i*b.length/n))]);}
+ const ma=x.reduce((p,v)=>p+v,0)/n,mb=y.reduce((p,v)=>p+v,0)/n;
+ let cov=0,va=0,vb=0;for(let i=0;i<n;i++){cov+=(x[i]-ma)*(y[i]-mb);va+=(x[i]-ma)**2;vb+=(y[i]-mb)**2;}
+ return va&&vb?Math.max(0,Math.min(1,(cov/Math.sqrt(va*vb)+1)/2)):0;
+}
+function overlayScoreFeatures(model,sample){
+ const spectral=overlayCosine(model.spectrum,sample.spectrum);
+ const temporal=overlayEnvelopeSimilarity(model.envelope,sample.envelope);
+ const centroid=1-Math.min(1,Math.abs(model.centroid-sample.centroid)/Math.max(model.centroid,sample.centroid,1));
+ const duration=1-Math.min(1,Math.abs(model.duration-sample.duration)/Math.max(model.duration,sample.duration,.001));
+ const score=Math.round((spectral*.55+temporal*.25+centroid*.10+duration*.10)*100);
+ return {score,metrics:[
+  {name:"Perfil espectral normalizado",value:Math.round(spectral*100),weight:"55%"},
+  {name:"Evolución temporal de energía",value:Math.round(temporal*100),weight:"25%"},
+  {name:"Centroide espectral",value:Math.round(centroid*100),weight:"10%"},
+  {name:"Duración del segmento",value:Math.round(duration*100),weight:"10%"}
+ ]};
+}
+function overlayOpenReport(html){document.getElementById("overlayReportBody").innerHTML=html;document.getElementById("overlayReport").classList.add("open");}
+document.getElementById("overlayReportClose").addEventListener("click",()=>document.getElementById("overlayReport").classList.remove("open"));
+document.getElementById("overlayReport").addEventListener("click",event=>{if(event.target.id==="overlayReport")event.currentTarget.classList.remove("open");});
+document.getElementById("overlayEvaluateButton").addEventListener("click",async()=>{
+ const model=allModels.find(x=>x.id===overlayModelSelect.value),sample=allRecords.find(x=>x.id===overlaySampleSelect.value);
+ if(!model||!sample){overlaySetStatus("Selecciona un modelo y una muestra antes de evaluar.",true);return;}
+ const modelUrl=model.processed_audio_url||model.audio_url,sampleUrl=sample.processed_audio_url||sample.audio_url;
+ if(!modelUrl||!sampleUrl){overlaySetStatus("Falta el audio de uno de los registros; no se puede calcular una similitud acústica.",true);return;}
+ const button=document.getElementById("overlayEvaluateButton");button.disabled=true;button.textContent="EVALUANDO…";
+ overlayOpenReport('<p style="color:var(--muted);font-size:12px;padding:20px 0">Extrayendo características acústicas de ambos audios originales…</p>');
+ try{
+  const [mf,sf]=await Promise.all([overlayAudioFeatures(modelUrl),overlayAudioFeatures(sampleUrl)]);
+  const result=overlayScoreFeatures(mf,sf),score=result.score,accepted=score>=80;
+  const metrics=result.metrics.map(m=>'<div class="overlay-metric"><span>'+m.name+' <small style="color:var(--muted)">('+m.weight+')</small></span><div class="overlay-metric-track"><span style="width:'+m.value+'%"></span></div><strong>'+m.value+'%</strong></div>').join("");
+  const band=score>=80?"RANGO DE ACEPTACIÓN (≥80%)":score>=65?"PRÓXIMO AL UMBRAL (65–79%)":"SIMILITUD BAJA (0–64%)";
+  const note=accepted?"La similitud acústica estimada alcanza el umbral operativo configurado. Esto no certifica por sí solo que la pronunciación sea correcta.":"La similitud acústica estimada no alcanza el umbral operativo de 80%. Revisa las características y escucha ambos segmentos.";
+  document.getElementById("overlayReportSubtitle").textContent="Fonema /"+model.phoneme+"/ · modelo CAPS frente a muestra del alumno.";
+  overlayOpenReport('<div class="overlay-score"><div><div class="overlay-score-number">'+score+'%</div><small style="color:var(--muted)">SIMILITUD ACÚSTICA</small></div><div><strong>'+band+'</strong><div class="overlay-meter"><div class="overlay-meter-fill" style="width:'+score+'%"></div></div><div class="overlay-meter-labels"><span>0 · Baja</span><span>65 · Próxima</span><span>80 · Aceptación</span><span>100</span></div></div></div><h4 style="color:var(--gold);font-size:12px;letter-spacing:1px;margin:18px 0 10px">DESGLOSE TÉCNICO</h4><div class="overlay-metric-list">'+metrics+'</div><div class="overlay-report-note"><strong>Interpretación:</strong> '+note+'<br><br><strong>Observación fonológica:</strong> estos indicadores comparan el perfil espectral global, su evolución temporal, centroide y duración. No identifican por sí solos F1/F2/F3 ni diagnostican errores articulatorios específicos. La explicación fonológica debe confirmarse escuchando la muestra y examinando el fonema en su contexto.</div><div class="overlay-report-note"><strong>Metodología y límites:</strong> índice experimental calculado a partir del audio, con espectro normalizado (55%), envolvente temporal (25%), centroide espectral (10%) y duración (10%). El umbral del 80% es una regla operativa inicial, no un estándar universal. Debe calibrarse con muestras etiquetadas por especialistas. No es una probabilidad de pronunciación correcta.</div><p style="font-size:10px;color:var(--muted);margin-top:12px">Duración modelo: '+mf.duration.toFixed(3)+' s · muestra: '+sf.duration.toFixed(3)+' s · cuadros analizados: '+mf.frames+' / '+sf.frames+'.</p>');
+ }catch(error){
+  overlayOpenReport('<div class="overlay-report-note" style="border-color:#a94b55;color:#ffd0d0">No se pudo completar la evaluación: '+String(error.message||error)+'</div><p style="font-size:11px;color:var(--muted);margin-top:12px">Comprueba que ambos audios estén disponibles y permitan lectura desde CAPS.</p>');
+ }finally{button.disabled=false;button.textContent="EVALUAR";}
+});
+
 document.getElementById("overlayTab").addEventListener("click",()=>setVaultTab("overlay"));
 setVaultTab=function(tab){
  const overlay=tab==="overlay",models=tab==="models",samples=tab==="samples";
