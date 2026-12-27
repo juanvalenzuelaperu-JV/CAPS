@@ -1493,9 +1493,9 @@ overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>overlayDrag=null));
 document.getElementById("overlayBalanceScale").addEventListener("input",event=>{
  const balance=Number(event.target.value);
- overlayModelScale=balance/100;
- overlayStudentScale=(200-balance)/100;
- document.getElementById("overlayBalanceValue").textContent=balance===100?"EQUILIBRADO":balance>100?"CAPS "+Math.round(balance)+"%":"ALUMNO "+Math.round(200-balance)+"%";
+ overlayModelScale=(200-balance)/100;
+ overlayStudentScale=balance/100;
+ document.getElementById("overlayBalanceValue").textContent=balance===100?"EQUILIBRADO":balance<100?"CAPS "+Math.round(200-balance)+"%":"ALUMNO "+Math.round(balance)+"%";
  overlayApplyModelTransform();overlayApplyStudentTransform();
 });
 document.getElementById("overlayResetPosition").addEventListener("click",()=>{
