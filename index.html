@@ -326,8 +326,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
           </div>
           <div class="overlay-stage-wrap">
             <div id="overlayStage" class="overlay-stage mode-overlay">
-              <img id="overlayModelImage" class="overlay-model" alt="Espectrograma original del modelo CAPS">
-              <img id="overlayStudentImage" class="overlay-student" alt="Espectrograma original de la muestra del alumno">
+              <img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS">
+              <img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno">
               <canvas id="overlayDiffCanvas" class="overlay-diff-canvas" aria-label="Resaltado visual de diferencias de imagen" hidden></canvas>
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
@@ -1285,6 +1285,8 @@ async function overlayRender(){
   const [modelResult,sampleResult]=await Promise.all([overlayCalibratedImage(model,"modelo CAPS"),overlayCalibratedImage(sample,"muestra del alumno")]);
   if(sequence!==overlayRenderSequence)return;
   
+  // Solicitar carga CORS anónima antes de asignar src para permitir lectura segura de píxeles en canvas.
+  overlayModelImage.crossOrigin="anonymous";overlayStudentImage.crossOrigin="anonymous";
   overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
   await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode()]);
   if(sequence!==overlayRenderSequence)return;
@@ -1377,7 +1379,13 @@ function overlayAnalyzeVisual(){
  overlaySetStatus("Resaltado amarillo: "+(valid?Math.round(marked/valid*100):0)+"% de píxeles comparables presentan diferencia visual por encima del umbral. Es una guía de imagen, no una medición fonética ni el porcentaje de similitud acústica.");
 }
 document.getElementById("overlayAnalyzeButton").addEventListener("click",()=>{
- try{overlayAnalyzeVisual();}catch(error){overlaySetStatus(error.message,true);}
+ try{overlayAnalyzeVisual();}catch(error){
+  document.getElementById("overlayDiffCanvas").hidden=true;
+  const message=String(error?.message||error);
+  overlaySetStatus(message.includes("tainted")||message.includes("cross-origin")
+   ?"El servidor de imágenes no autorizó CORS para el análisis en canvas. Las imágenes siguen intactas y visibles; hay que habilitar Access-Control-Allow-Origin para el dominio CAPS en el origen de almacenamiento."
+   :"No se pudo analizar la imagen: "+message,true);
+ }
 });
 function overlayFFT(real,imag){
  const n=real.length;
