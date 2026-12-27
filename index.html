@@ -166,6 +166,10 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-student-frame{left:75%}
 .overlay-layer-frame img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .overlay-frame-label{position:absolute;top:6px;left:6px;z-index:4;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px;line-height:1.2;pointer-events:none;white-space:nowrap}
+.overlay-region-selection{position:absolute;z-index:5;box-sizing:border-box;border:2px solid #ffc857;background:rgba(255,200,87,.16);pointer-events:none;display:none}
+.overlay-region-selection.visible{display:block}
+.overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
+.overlay-region-clear{padding:7px 10px;font-size:9px}
 .overlay-layer-frame.is-movable{pointer-events:auto;cursor:grab;border:1px dashed rgba(42,67,91,.72);touch-action:none}
 .overlay-layer-frame.is-movable:active{cursor:grabbing}
 .overlay-model-frame{z-index:1}
@@ -360,6 +364,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
               <div class="overlay-toolbar" role="group" aria-label="Herramientas de comparación">
                 
                 <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
+                <button class="btn btn-quiet overlay-region-clear" id="overlayClearRegion" type="button" disabled>LIMPIAR MARCA</button>
                 <span class="overlay-tool-divider"></span>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
@@ -375,8 +380,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
               <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
             </div>
             <div id="overlayStage" class="overlay-stage mode-overlay">
-              <div id="overlayModelFrame" class="overlay-layer-frame overlay-model-frame"><img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS"><span class="overlay-frame-label">MODELO CAPS</span></div>
-              <div id="overlayStudentFrame" class="overlay-layer-frame overlay-student-frame"><img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno"><span class="overlay-frame-label">ALUMNO</span></div>
+              <div id="overlayModelFrame" class="overlay-layer-frame overlay-model-frame"><img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS"><span class="overlay-frame-label">MODELO CAPS</span><div id="overlayModelRegion" class="overlay-region-selection" aria-hidden="true"></div></div>
+              <div id="overlayStudentFrame" class="overlay-layer-frame overlay-student-frame"><img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno"><span class="overlay-frame-label">ALUMNO</span><div id="overlayStudentRegion" class="overlay-region-selection" aria-hidden="true"></div></div>
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
@@ -1288,10 +1293,12 @@ function overlayPlayFullAudio(audio,button){
 document.getElementById("overlayModelPlayButton").addEventListener("click",()=>overlayPlayFullAudio(overlayModelAudio,document.getElementById("overlayModelPlayButton")));
 document.getElementById("overlayStudentPlayButton").addEventListener("click",()=>overlayPlayFullAudio(overlayStudentAudio,document.getElementById("overlayStudentPlayButton")));
 function overlaySetMode(mode){
- overlayMode=mode==="difference"?"difference":"overlay";overlayStage.className="overlay-stage mode-"+overlayMode;
+ overlayMode=mode==="difference"?(overlayMode==="difference"?"overlay":"difference"):"overlay";
+ overlayStage.className="overlay-stage mode-"+overlayMode+(overlayMode==="difference"?" is-region-selecting":"");
  document.querySelectorAll("[data-overlay-mode]").forEach(b=>b.classList.toggle("active",b.dataset.overlayMode===overlayMode));
 }
 function overlayClearMedia(){
+ overlayClearRegion();
  overlayModelImage.removeAttribute("src");overlayStudentImage.removeAttribute("src");
  overlayRawModelImage.removeAttribute("src");overlayRawStudentImage.removeAttribute("src");
  overlayRawModal.classList.remove("open");
@@ -1408,6 +1415,7 @@ async function overlayRender(){
   await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode(),overlayRawModelImage.decode(),overlayRawStudentImage.decode()]);
   if(sequence!==overlayRenderSequence)return;
   overlayWorkspace.hidden=false;
+  overlayClearRegion();
   overlaySizeLayerFrames();
   // Se conserva el lienzo temporal completo y el eje fijo; no se recortan ni deforman las capas.
   overlayResetStudentTransform();
@@ -1429,9 +1437,38 @@ async function overlayRender(){
 }
 
 /* MANUAL ALIGNMENT, VISUAL DIFFERENCE MASK AND EXPERIMENTAL AUDIO EVALUATION */
-let overlayStudentOffset={x:0,y:0},overlayModelOffset={x:0,y:0},overlayStudentScale=1,overlayModelScale=1,overlayViewZoom=1,overlayDrag=null;
+let overlayStudentOffset={x:0,y:0},overlayModelOffset={x:0,y:0},overlayStudentScale=1,overlayModelScale=1,overlayViewZoom=1,overlayDrag=null,overlayRegionDrag=null,overlayRegion=null;
 const overlayModelFrame=document.getElementById("overlayModelFrame");
 const overlayStudentFrame=document.getElementById("overlayStudentFrame");
+const overlayModelRegion=document.getElementById("overlayModelRegion");
+const overlayStudentRegion=document.getElementById("overlayStudentRegion");
+const overlayClearRegionButton=document.getElementById("overlayClearRegion");
+function overlayRenderRegion(){
+ [overlayModelRegion,overlayStudentRegion].forEach(el=>{
+  if(!overlayRegion){el.classList.remove("visible");el.style.cssText="";return;}
+  el.classList.add("visible");
+  el.style.left=(overlayRegion.left*100)+"%";el.style.top=(overlayRegion.top*100)+"%";
+  el.style.width=(overlayRegion.width*100)+"%";el.style.height=(overlayRegion.height*100)+"%";
+ });
+ overlayClearRegionButton.disabled=!overlayRegion;
+}
+function overlayClearRegion(){overlayRegion=null;overlayRegionDrag=null;overlayRenderRegion();}
+function overlayRegionPoint(frame,event){
+ const r=frame.getBoundingClientRect();
+ return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};
+}
+function overlayBeginRegion(frame,event){
+ const p=overlayRegionPoint(frame,event);overlayRegionDrag={frame,startX:p.x,startY:p.y,currentX:p.x,currentY:p.y};
+ overlayRegion={left:p.x,top:p.y,width:0,height:0};overlayRenderRegion();
+ event.currentTarget.setPointerCapture(event.pointerId);event.preventDefault();event.stopPropagation();
+}
+function overlayUpdateRegion(event){
+ if(!overlayRegionDrag)return;
+ const p=overlayRegionPoint(overlayRegionDrag.frame,event),d=overlayRegionDrag;
+ d.currentX=p.x;d.currentY=p.y;
+ overlayRegion={left:Math.min(d.startX,p.x),top:Math.min(d.startY,p.y),width:Math.abs(p.x-d.startX),height:Math.abs(p.y-d.startY)};
+ overlayRenderRegion();
+}
 function overlaySizeLayerFrames(){
  const stageRect=overlayStage.getBoundingClientRect(),stageWidth=stageRect.width,stageHeight=stageRect.height;
  [[overlayModelFrame,overlayModelImage],[overlayStudentFrame,overlayStudentImage]].forEach(([frame,img])=>{
@@ -1464,6 +1501,7 @@ function overlayApplyStudentTransform(){
 }
 function overlayStartLayerDrag(layer,event){
  if(event.button!==0)return;
+ if(overlayMode==="difference"){overlayBeginRegion(layer==="model"?overlayModelFrame:overlayStudentFrame,event);return;}
  const offset=layer==="model"?overlayModelOffset:overlayStudentOffset;
  overlayDrag={layer,x:event.clientX,y:event.clientY,originX:offset.x,originY:offset.y};
  event.currentTarget.setPointerCapture(event.pointerId);
@@ -1472,6 +1510,7 @@ function overlayStartLayerDrag(layer,event){
 overlayModelFrame.addEventListener("pointerdown",event=>overlayStartLayerDrag("model",event));
 overlayStudentFrame.addEventListener("pointerdown",event=>overlayStartLayerDrag("student",event));
 function overlayMoveActiveLayer(event){
+ if(overlayRegionDrag){overlayUpdateRegion(event);return;}
  if(!overlayDrag)return;
  const offset=overlayDrag.layer==="model"?overlayModelOffset:overlayStudentOffset;
  offset.x=overlayDrag.originX+event.clientX-overlayDrag.x;
@@ -1479,7 +1518,9 @@ function overlayMoveActiveLayer(event){
  if(overlayDrag.layer==="model")overlayApplyModelTransform();else overlayApplyStudentTransform();
 }
 overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
-["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>overlayDrag=null));
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>{overlayDrag=null;overlayRegionDrag=null;}));
+overlayClearRegionButton.addEventListener("click",overlayClearRegion);
+
 document.getElementById("overlayBalanceScale").addEventListener("input",event=>{
  const scale=Number(event.target.value)/100;
  overlayModelScale=scale;overlayStudentScale=scale;
