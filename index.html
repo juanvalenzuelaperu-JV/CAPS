@@ -1395,15 +1395,6 @@ function overlayAnalyzeVisual(){
  ctx.putImageData(out,0,0);
  overlaySetStatus("Resaltado amarillo: "+(valid?Math.round(marked/valid*100):0)+"% de píxeles comparables presentan diferencia visual por encima del umbral. Es una guía de imagen, no una medición fonética ni el porcentaje de similitud acústica.");
 }
-document.getElementById("overlayAnalyzeButton").addEventListener("click",()=>{
- try{overlayAnalyzeVisual();}catch(error){
-  document.getElementById("overlayDiffCanvas").hidden=true;
-  const message=String(error?.message||error);
-  overlaySetStatus(message.includes("tainted")||message.includes("cross-origin")
-   ?"El servidor de imágenes no autorizó CORS para el análisis en canvas. Las imágenes siguen intactas y visibles; hay que habilitar Access-Control-Allow-Origin para el dominio CAPS en el origen de almacenamiento."
-   :"No se pudo analizar la imagen: "+message,true);
- }
-});
 function overlayFFT(real,imag){
  const n=real.length;
  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[real[i],real[j]]=[real[j],real[i]];[imag[i],imag[j]]=[imag[j],imag[i]];}}
