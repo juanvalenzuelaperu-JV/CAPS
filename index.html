@@ -163,6 +163,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;min-height:180px;max-height:420px;overflow:hidden;background:#E1E5E9;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
 .overlay-layer-frame{position:absolute;left:50%;top:50%;transform-origin:center center;box-sizing:border-box;pointer-events:none;transition:transform .12s ease}
 .overlay-layer-frame img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.overlay-frame-label{position:absolute;top:6px;left:6px;z-index:4;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px;line-height:1.2;pointer-events:none;white-space:nowrap}
 .overlay-layer-frame.is-movable{pointer-events:auto;cursor:grab;border:1px dashed rgba(42,67,91,.72);touch-action:none}
 .overlay-layer-frame.is-movable:active{cursor:grabbing}
 .overlay-model-frame{z-index:1}
@@ -368,7 +369,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
                 <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
               </div>
               <div class="overlay-layer-controls">
-                <span class="overlay-drag-hint">Selecciona la capa que deseas mover y arrástrala</span><div class="overlay-move-select" role="group" aria-label="Capa que se va a mover"><button class="btn btn-quiet active" type="button" data-overlay-move-layer="model">MOVER CAPS</button><button class="btn btn-quiet" type="button" data-overlay-move-layer="student">MOVER ALUMNO</button></div>
+                
                 <label class="overlay-scale-control">Escala CAPS <input id="overlayModelScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayModelScaleValue">100%</span></label>
                 <label class="overlay-scale-control">Escala alumno <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
                 <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER</button>
@@ -379,8 +380,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
               <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
             </div>
             <div id="overlayStage" class="overlay-stage mode-overlay">
-              <div id="overlayModelFrame" class="overlay-layer-frame overlay-model-frame"><img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS"></div>
-              <div id="overlayStudentFrame" class="overlay-layer-frame overlay-student-frame"><img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno"></div>
+              <div id="overlayModelFrame" class="overlay-layer-frame overlay-model-frame"><img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS"><span class="overlay-frame-label">MODELO CAPS</span></div>
+              <div id="overlayStudentFrame" class="overlay-layer-frame overlay-student-frame"><img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno"><span class="overlay-frame-label">ALUMNO</span></div>
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
@@ -1437,7 +1438,7 @@ async function overlayRender(){
 }
 
 /* MANUAL ALIGNMENT, VISUAL DIFFERENCE MASK AND EXPERIMENTAL AUDIO EVALUATION */
-let overlayStudentOffset={x:0,y:0},overlayModelOffset={x:0,y:0},overlayStudentScale=1,overlayModelScale=1,overlayViewZoom=1,overlayDrag=null,overlayMoveLayer="model";
+let overlayStudentOffset={x:0,y:0},overlayModelOffset={x:0,y:0},overlayStudentScale=1,overlayModelScale=1,overlayViewZoom=1,overlayDrag=null;
 const overlayModelFrame=document.getElementById("overlayModelFrame");
 const overlayStudentFrame=document.getElementById("overlayStudentFrame");
 function overlaySizeLayerFrames(){
@@ -1450,8 +1451,8 @@ function overlaySizeLayerFrames(){
  });
 }
 function overlaySetMovableLayer(){
- overlayModelFrame.classList.toggle("is-movable",overlayMoveLayer==="model");
- overlayStudentFrame.classList.toggle("is-movable",overlayMoveLayer==="student");
+ overlayModelFrame.classList.add("is-movable");
+ overlayStudentFrame.classList.add("is-movable");
 }
 window.addEventListener("resize",()=>{
  if(overlayWorkspace.hidden)return;
@@ -1470,7 +1471,7 @@ function overlayApplyStudentTransform(){
  overlayStudentFrame.style.transform="translate(calc(-50% + "+overlayStudentOffset.x+"px),calc(-50% + "+overlayStudentOffset.y+"px)) scale("+(overlayStudentScale*overlayViewZoom)+")";
 }
 function overlayStartLayerDrag(layer,event){
- if(event.button!==0||layer!==overlayMoveLayer)return;
+ if(event.button!==0)return;
  const offset=layer==="model"?overlayModelOffset:overlayStudentOffset;
  overlayDrag={layer,x:event.clientX,y:event.clientY,originX:offset.x,originY:offset.y};
  event.currentTarget.setPointerCapture(event.pointerId);
@@ -1487,11 +1488,6 @@ function overlayMoveActiveLayer(event){
 }
 overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>overlayDrag=null));
-document.querySelectorAll("[data-overlay-move-layer]").forEach(button=>button.addEventListener("click",()=>{
- overlayMoveLayer=button.dataset.overlayMoveLayer;
- document.querySelectorAll("[data-overlay-move-layer]").forEach(item=>item.classList.toggle("active",item===button));
- overlaySetMovableLayer();
-}));
 document.getElementById("overlayModelScale").addEventListener("input",event=>{
  overlayModelScale=Number(event.target.value)/100;
  document.getElementById("overlayModelScaleValue").textContent=event.target.value+"%";
