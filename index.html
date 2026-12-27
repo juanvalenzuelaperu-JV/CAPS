@@ -1494,15 +1494,15 @@ function overlayShowDetail(){
  if(!overlayRegion||overlayRegion.width<.005||overlayRegion.height<.005)return;
  const source=overlayRegion.source==="model"?overlayModelImage:overlayStudentImage;
  if(!source.naturalWidth||!source.naturalHeight)return;
+ overlayDetailView.hidden=false;
  const pane=overlayDetailImage.parentElement,pw=pane.clientWidth,ph=pane.clientHeight;
- if(!pw||!ph)return;
+ if(!pw||!ph){overlayDetailView.hidden=true;return;}
  const scale=Math.max(pw/(source.naturalWidth*overlayRegion.width),ph/(source.naturalHeight*overlayRegion.height));
  const w=source.naturalWidth*scale,h=source.naturalHeight*scale;
  overlayDetailImage.src=source.currentSrc||source.src;
  overlayDetailImage.style.width=w+"px";overlayDetailImage.style.height=h+"px";
  overlayDetailImage.style.left=(-overlayRegion.left*w)+"px";overlayDetailImage.style.top=(-overlayRegion.top*h)+"px";
  overlayDetailLabel.textContent=overlayRegion.source==="model"?"LUPA · MODELO CAPS":"LUPA · ALUMNO";
- overlayDetailView.hidden=false;
 }
 function overlayHideDetail(){
  overlayDetailView.hidden=true;
