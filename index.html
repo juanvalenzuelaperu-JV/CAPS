@@ -159,11 +159,11 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-field{background:rgba(4,13,24,.34);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
 .overlay-field label{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
 .overlay-field select{width:100%;padding:11px;background:#091523;border:1px solid var(--line);border-radius:6px;color:var(--white);min-width:0}
-.overlay-stage-wrap{background:#050d17;border:1px solid rgba(217,182,107,.35);border-radius:10px;padding:12px;margin-top:14px}
-.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#02070d;border-radius:6px;isolation:isolate}
-.overlay-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.overlay-stage-wrap{background:#eef2f6;border:1px solid #cbd5df;border-radius:10px;padding:12px;margin-top:14px}
+.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#e3e9ef;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
+.overlay-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .overlay-stage .overlay-student{opacity:.5}
-.overlay-stage img{transform-origin:center center;transition:transform .15s ease}.overlay-stage.zoom-15 img{transform:scale(1.5)}.overlay-stage.zoom-2 img{transform:scale(2)}
+.overlay-stage img{transform-origin:center center;transition:transform .15s ease}
 .overlay-stage.mode-model .overlay-student{display:none}
 .overlay-stage.mode-student .overlay-model{display:none}
 .overlay-stage.mode-difference .overlay-student{opacity:1;mix-blend-mode:difference}
@@ -344,19 +344,17 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
                 <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
                 <span class="overlay-tool-divider"></span>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
-                <button class="btn btn-quiet" type="button" data-overlay-zoom="1.5">1.5×</button>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
                 <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
               </div>
               <div class="overlay-layer-controls">
-                <label><input id="overlayStudentVisible" type="checkbox" checked> Capa alumno</label>
-                <span class="overlay-drag-hint">Arrastra la imagen para encuadrar</span>
-                <label class="overlay-scale-control">Escala <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
+                <span class="overlay-drag-hint">Ajusta cada imagen por separado</span>
+                <label class="overlay-scale-control">Escala CAPS <input id="overlayModelScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayModelScaleValue">100%</span></label>
+                <label class="overlay-scale-control">Escala alumno <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
                 <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER</button>
               </div>
             </div>
             <div class="overlay-action overlay-action-compact">
-              <button class="btn btn-quiet" id="overlayAnalyzeButton" type="button">ANALIZAR</button>
               <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
             </div>
             <div id="overlayStage" class="overlay-stage mode-overlay">
@@ -367,8 +365,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
           <div class="overlay-audio overlay-audio-compact">
-            <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" preload="none"></audio><button class="overlay-play-button" id="overlayModelPlayButton" type="button" aria-label="Reproducir audio modelo CAPS" title="Reproducir">▶</button></div>
-            <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" preload="none"></audio><button class="overlay-play-button" id="overlayStudentPlayButton" type="button" aria-label="Reproducir audio del alumno" title="Reproducir">▶</button></div>
+            <div><strong>MODELO CAPS</strong><audio id="overlayModelAudio" preload="none"></audio><button class="overlay-play-button" id="overlayModelPlayButton" type="button" aria-label="Reproducir Modelo CAPS" title="Reproducir">▶</button></div>
+            <div><strong>MODELO ALUMNO</strong><audio id="overlayStudentAudio" preload="none"></audio><button class="overlay-play-button" id="overlayStudentPlayButton" type="button" aria-label="Reproducir Modelo alumno" title="Reproducir">▶</button></div>
           </div>
         </div>
       </section>
@@ -1306,9 +1304,12 @@ async function overlayRender(){
   overlayStage.style.aspectRatio=overlayModelImage.naturalWidth+" / "+overlayModelImage.naturalHeight;
   overlayResetStudentTransform();
   document.getElementById("overlayDiffCanvas").hidden=true;
-  document.getElementById("overlayStudentVisible").checked=true;
+  overlayModelScale=1;overlayStudentScale=1;overlayViewZoom=1;
+  document.getElementById("overlayModelScale").value="100";
+  document.getElementById("overlayModelScaleValue").textContent="100%";
   document.getElementById("overlayStudentScale").value="100";
   document.getElementById("overlayStudentScaleValue").textContent="100%";
+  overlayApplyModelTransform();overlayApplyStudentTransform();
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
   overlaySetStatus(compatibility.text+" Se muestran las imágenes originales almacenadas, sin alterarlas.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
@@ -1324,16 +1325,18 @@ async function overlayRender(){
 }
 
 /* MANUAL ALIGNMENT, VISUAL DIFFERENCE MASK AND EXPERIMENTAL AUDIO EVALUATION */
-let overlayStudentOffset={x:0,y:0},overlayStudentScale=1,overlayDrag=null;
+let overlayStudentOffset={x:0,y:0},overlayStudentScale=1,overlayModelScale=1,overlayViewZoom=1,overlayDrag=null;
+function overlayApplyModelTransform(){
+ overlayModelImage.style.transform="scale("+(overlayModelScale*overlayViewZoom)+")";
+}
 function overlayResetStudentTransform(){
  overlayStudentOffset={x:0,y:0};overlayStudentScale=1;
- if(overlayStudentImage)overlayStudentImage.style.transform="translate(0px,0px) scale(1)";
+ if(overlayStudentImage)overlayStudentImage.style.transform="translate(0px,0px) scale("+(overlayStudentScale*overlayViewZoom)+")";
 }
 function overlayApplyStudentTransform(){
- overlayStudentImage.style.transform="translate("+overlayStudentOffset.x+"px,"+overlayStudentOffset.y+"px) scale("+overlayStudentScale+")";
+ overlayStudentImage.style.transform="translate("+overlayStudentOffset.x+"px,"+overlayStudentOffset.y+"px) scale("+(overlayStudentScale*overlayViewZoom)+")";
 }
 overlayStudentImage.addEventListener("pointerdown",event=>{
- if(!document.getElementById("overlayStudentVisible").checked)return;
  overlayDrag={x:event.clientX,y:event.clientY,originX:overlayStudentOffset.x,originY:overlayStudentOffset.y};
  overlayStudentImage.setPointerCapture(event.pointerId);
 });
@@ -1344,9 +1347,10 @@ overlayStudentImage.addEventListener("pointermove",event=>{
  overlayApplyStudentTransform();
 });
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStudentImage.addEventListener(type,()=>overlayDrag=null));
-document.getElementById("overlayStudentVisible").addEventListener("change",event=>{
- overlayStudentImage.classList.toggle("is-hidden",!event.target.checked);
- if(!event.target.checked)document.getElementById("overlayDiffCanvas").hidden=true;
+document.getElementById("overlayModelScale").addEventListener("input",event=>{
+ overlayModelScale=Number(event.target.value)/100;
+ document.getElementById("overlayModelScaleValue").textContent=event.target.value+"%";
+ overlayApplyModelTransform();
 });
 document.getElementById("overlayStudentScale").addEventListener("input",event=>{
  overlayStudentScale=Number(event.target.value)/100;
@@ -1354,8 +1358,12 @@ document.getElementById("overlayStudentScale").addEventListener("input",event=>{
  overlayApplyStudentTransform();
 });
 document.getElementById("overlayResetPosition").addEventListener("click",()=>{
- overlayResetStudentTransform();document.getElementById("overlayStudentScale").value="100";
+ overlayModelScale=1;overlayStudentScale=1;overlayStudentOffset={x:0,y:0};
+ document.getElementById("overlayModelScale").value="100";
+ document.getElementById("overlayModelScaleValue").textContent="100%";
+ document.getElementById("overlayStudentScale").value="100";
  document.getElementById("overlayStudentScaleValue").textContent="100%";
+ overlayApplyModelTransform();overlayApplyStudentTransform();
 });
 function overlayAnalyzeVisual(){
  if(!overlayModelImage.naturalWidth||!overlayStudentImage.naturalWidth)throw new Error("Primero selecciona el modelo y la muestra.");
@@ -1501,9 +1509,8 @@ overlaySampleSelect.addEventListener("change",overlayRender);
 document.getElementById("overlayOpacity").addEventListener("input",event=>{overlayStudentImage.style.opacity=String(Number(event.target.value)/100);});
 document.querySelectorAll("[data-overlay-mode]").forEach(button=>button.addEventListener("click",()=>overlaySetMode(button.dataset.overlayMode)));
 document.querySelectorAll("[data-overlay-zoom]").forEach(button=>button.addEventListener("click",()=>{
- const zoom=button.dataset.overlayZoom;overlayStage.classList.remove("zoom-15","zoom-2");
- if(zoom==="1.5")overlayStage.classList.add("zoom-15");
- if(zoom==="2")overlayStage.classList.add("zoom-2");
+ overlayViewZoom=Number(button.dataset.overlayZoom)||1;
+ overlayApplyModelTransform();overlayApplyStudentTransform();
  document.querySelectorAll("[data-overlay-zoom]").forEach(item=>item.classList.toggle("active",item===button));
 }));
 document.getElementById("overlayRefreshButton").addEventListener("click",async()=>{
