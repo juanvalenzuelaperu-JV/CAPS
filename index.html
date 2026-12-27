@@ -171,8 +171,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-model-frame{z-index:1}
 .overlay-student-frame{z-index:2}
 .overlay-stage .overlay-student{opacity:1}
-.overlay-stage.mode-model .overlay-student-frame{display:none}
-.overlay-stage.mode-student .overlay-model-frame{display:none}
 .overlay-stage.mode-difference .overlay-student{opacity:1;mix-blend-mode:difference}
 .overlay-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .overlay-toolbar .btn{padding:9px 12px}
@@ -365,8 +363,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div class="overlay-tools-compact">
               <div class="overlay-toolbar" role="group" aria-label="Herramientas de comparación">
                 
-                <button class="btn btn-quiet" type="button" data-overlay-mode="model">SOLO MODELO</button>
-                <button class="btn btn-quiet" type="button" data-overlay-mode="student">SOLO ALUMNO</button>
                 <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
                 <span class="overlay-tool-divider"></span>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
@@ -375,7 +371,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
               </div>
               <div class="overlay-layer-controls">
                 
-                <label class="overlay-scale-control overlay-balance-control"><span>CAPS</span><input id="overlayBalanceScale" type="range" min="50" max="150" value="100" step="5"><span>ALUMNO</span><output id="overlayBalanceValue">EQUILIBRADO</output></label>
+                <label class="overlay-scale-control overlay-balance-control"><span>50%</span><input id="overlayBalanceScale" type="range" min="50" max="150" value="100" step="5"><span>150%</span><output id="overlayBalanceValue">100%</output></label>
                 <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER</button>
               </div>
             </div>
@@ -1297,8 +1293,8 @@ function overlayPlayFullAudio(audio,button){
 document.getElementById("overlayModelPlayButton").addEventListener("click",()=>overlayPlayFullAudio(overlayModelAudio,document.getElementById("overlayModelPlayButton")));
 document.getElementById("overlayStudentPlayButton").addEventListener("click",()=>overlayPlayFullAudio(overlayStudentAudio,document.getElementById("overlayStudentPlayButton")));
 function overlaySetMode(mode){
- overlayMode=mode;overlayStage.className="overlay-stage mode-"+mode;
- document.querySelectorAll("[data-overlay-mode]").forEach(b=>b.classList.toggle("active",b.dataset.overlayMode===mode));
+ overlayMode=mode==="difference"?"difference":"overlay";overlayStage.className="overlay-stage mode-"+overlayMode;
+ document.querySelectorAll("[data-overlay-mode]").forEach(b=>b.classList.toggle("active",b.dataset.overlayMode===overlayMode));
 }
 function overlayClearMedia(){
  overlayModelImage.removeAttribute("src");overlayStudentImage.removeAttribute("src");
@@ -1423,7 +1419,7 @@ async function overlayRender(){
   overlayModelOffset={x:0,y:0};
   overlayModelScale=1;overlayStudentScale=1;overlayViewZoom=1;
   document.getElementById("overlayBalanceScale").value="100";
-  document.getElementById("overlayBalanceValue").textContent="EQUILIBRADO";
+  document.getElementById("overlayBalanceValue").textContent="100%";
   overlayApplyModelTransform();overlayApplyStudentTransform();overlaySetMovableLayer();
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
   overlaySetStatus(compatibility.text+" Filtro máximo: solo sobreviven montañas extraordinariamente intensas, amplias y compactas; los trazos secundarios quedan transparentes. PNG temporal; originales intactos en Supabase.");
@@ -1492,10 +1488,9 @@ function overlayMoveActiveLayer(event){
 overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>overlayDrag=null));
 document.getElementById("overlayBalanceScale").addEventListener("input",event=>{
- const balance=Number(event.target.value);
- overlayModelScale=(200-balance)/100;
- overlayStudentScale=balance/100;
- document.getElementById("overlayBalanceValue").textContent=balance===100?"EQUILIBRADO":balance<100?"CAPS "+Math.round(200-balance)+"%":"ALUMNO "+Math.round(balance)+"%";
+ const scale=Number(event.target.value)/100;
+ overlayModelScale=scale;overlayStudentScale=scale;
+ document.getElementById("overlayBalanceValue").textContent=Math.round(scale*100)+"%";
  overlayApplyModelTransform();overlayApplyStudentTransform();
 });
 document.getElementById("overlayResetPosition").addEventListener("click",()=>{
