@@ -1285,14 +1285,20 @@ function overlayRefreshPhonemes(){
  if(!phonemes.length)overlaySetStatus("Todavía no hay un fonema compartido entre el banco de modelos y las muestras de alumnos. Guarda un modelo oficial y una muestra del mismo fonema para iniciar la comparación.");
  else overlaySetStatus("Hay "+phonemes.length+" fonema(s) con modelo y muestra disponibles. Selecciona uno para continuar.");
 }
+function overlayNormalizePhoneme(value){
+ return String(value??"").normalize("NFC").trim();
+}
 function overlayOnPhonemeChange(){
- const phoneme=overlayPhoneme.value;
- const models=allModels.filter(x=>x.phoneme===phoneme);
- const samples=allRecords.filter(x=>x.phoneme===phoneme);
+ const phoneme=overlayNormalizePhoneme(overlayPhoneme.value);
+ const models=allModels.filter(x=>overlayNormalizePhoneme(x.phoneme)===phoneme);
+ const samples=allRecords.filter(x=>overlayNormalizePhoneme(x.phoneme)===phoneme);
  overlaySelectOptions(overlayModelSelect,models,"Selecciona modelo CAPS",x=>x.folder_name+" · "+new Date(x.created_at).toLocaleDateString("es-PE"));
  overlaySelectOptions(overlaySampleSelect,samples,"Selecciona muestra del alumno",x=>(x.title||"Muestra")+" · "+(x.participant_code||"sin código")+" · "+new Date(x.created_at).toLocaleDateString("es-PE"));
+ const hasPhoneme=Boolean(phoneme);
+ overlayModelSelect.disabled=!hasPhoneme;
+ overlaySampleSelect.disabled=!hasPhoneme;
  overlayWorkspace.hidden=true;
- overlaySetStatus("Fonema /"+phoneme+"/: "+models.length+" modelo(s) oficial(es) y "+samples.length+" muestra(s). Selecciona ambos registros.");
+ overlaySetStatus("Fonema /"+phoneme+"/: "+models.length+" modelo(s) oficial(es) y "+samples.length+" muestra(s). "+(models.length&&samples.length?"Selecciona ambos registros.":"No hay registros disponibles en uno de los dos conjuntos para este fonema."));
 }
 function overlayImageCalibration(item){
  const meta=item?.processing_metadata?.spectrogram;
