@@ -1290,15 +1290,31 @@ function overlayNormalizePhoneme(value){
 }
 function overlayOnPhonemeChange(){
  const phoneme=overlayNormalizePhoneme(overlayPhoneme.value);
- const models=allModels.filter(x=>overlayNormalizePhoneme(x.phoneme)===phoneme);
- const samples=allRecords.filter(x=>overlayNormalizePhoneme(x.phoneme)===phoneme);
- overlaySelectOptions(overlayModelSelect,models,"Selecciona modelo CAPS",x=>x.folder_name+" · "+new Date(x.created_at).toLocaleDateString("es-PE"));
- overlaySelectOptions(overlaySampleSelect,samples,"Selecciona muestra del alumno",x=>(x.title||"Muestra")+" · "+(x.participant_code||"sin código")+" · "+new Date(x.created_at).toLocaleDateString("es-PE"));
- const hasPhoneme=Boolean(phoneme);
- overlayModelSelect.disabled=!hasPhoneme;
- overlaySampleSelect.disabled=!hasPhoneme;
+ // Habilitar inmediatamente: la disponibilidad de registros no controla
+ // si el usuario puede abrir los selectores.
+ overlayModelSelect.disabled=!phoneme;
+ overlaySampleSelect.disabled=!phoneme;
+ overlayModelSelect.replaceChildren();
+ overlaySampleSelect.replaceChildren();
+ const modelPlaceholder=document.createElement("option");
+ modelPlaceholder.value="";
+ modelPlaceholder.textContent=phoneme?"Selecciona modelo CAPS":"Selecciona un fonema primero";
+ overlayModelSelect.appendChild(modelPlaceholder);
+ const samplePlaceholder=document.createElement("option");
+ samplePlaceholder.value="";
+ samplePlaceholder.textContent=phoneme?"Selecciona muestra del alumno":"Selecciona un fonema primero";
+ overlaySampleSelect.appendChild(samplePlaceholder);
  overlayWorkspace.hidden=true;
- overlaySetStatus("Fonema /"+phoneme+"/: "+models.length+" modelo(s) oficial(es) y "+samples.length+" muestra(s). "+(models.length&&samples.length?"Selecciona ambos registros.":"No hay registros disponibles en uno de los dos conjuntos para este fonema."));
+ if(!phoneme){overlaySetStatus("Selecciona un fonema para continuar.");return;}
+ try{
+  const models=(Array.isArray(allModels)?allModels:[]).filter(x=>overlayNormalizePhoneme(x?.phoneme)===phoneme);
+  const samples=(Array.isArray(allRecords)?allRecords:[]).filter(x=>overlayNormalizePhoneme(x?.phoneme)===phoneme);
+  models.forEach(x=>{const option=document.createElement("option");option.value=x.id;option.textContent=(x.folder_name||"Modelo CAPS")+" · "+(x.created_at?new Date(x.created_at).toLocaleDateString("es-PE"):"");overlayModelSelect.appendChild(option);});
+  samples.forEach(x=>{const option=document.createElement("option");option.value=x.id;option.textContent=(x.title||"Muestra")+" · "+(x.participant_code||"sin código")+" · "+(x.created_at?new Date(x.created_at).toLocaleDateString("es-PE"):"");overlaySampleSelect.appendChild(option);});
+  overlaySetStatus("Fonema /"+phoneme+"/: "+models.length+" modelo(s) oficial(es) y "+samples.length+" muestra(s). Los dos selectores están habilitados; si una lista está vacía, revisaremos sus registros.");
+ }catch(error){
+  overlaySetStatus("Los selectores están habilitados, pero ocurrió un error al cargar sus opciones: "+(error?.message||"error desconocido"),true);
+ }
 }
 function overlayImageCalibration(item){
  const meta=item?.processing_metadata?.spectrogram;
