@@ -170,11 +170,15 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-region-selection.visible{display:block}
 .overlay-detail-view{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,20,.76);backdrop-filter:blur(5px);box-sizing:border-box}
 .overlay-detail-view[hidden]{display:none}
-.overlay-detail-dialog{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;width:min(1100px,96vw);height:min(680px,88vh);overflow:hidden;border:2px solid #d9b66b;border-radius:12px;background:#d9b66b;box-shadow:0 18px 65px rgba(0,0,0,.55)}
+.overlay-detail-dialog{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;gap:2px;width:min(1100px,96vw);height:min(680px,88vh);overflow:hidden;border:2px solid #d9b66b;border-radius:12px;background:#d9b66b;box-shadow:0 18px 65px rgba(0,0,0,.55)}
 .overlay-detail-pane{position:relative;overflow:hidden;min-width:0;min-height:0;background:#e1e5e9}
 .overlay-detail-pane img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .overlay-detail-label{position:absolute;z-index:2;top:10px;left:10px;padding:7px 10px;border-radius:4px;background:rgba(12,25,39,.9);color:#fff;font-size:11px;font-weight:800;letter-spacing:.7px}
-@media(max-width:650px){.overlay-detail-dialog{grid-template-columns:1fr;grid-template-rows:1fr 1fr;width:94vw;height:88vh}.overlay-detail-pane{min-height:0}}
+.overlay-detail-zoom{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:12px 18px;background:#101d2c;color:#fff}
+.overlay-detail-zoom label{font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap}
+.overlay-detail-zoom input{flex:1;min-width:80px;accent-color:#d9b66b;cursor:pointer}
+.overlay-detail-zoom output{min-width:42px;text-align:right;color:#f0ca75;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:650px){.overlay-detail-dialog{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;width:94vw;height:88vh}.overlay-detail-pane{min-height:0}.overlay-detail-zoom{gap:8px;padding:10px}.overlay-detail-zoom label{font-size:9px}}
 
 .overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
 .overlay-region-clear{padding:7px 10px;font-size:9px}
@@ -400,6 +404,11 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
                 <div class="overlay-detail-pane">
                   <span class="overlay-detail-label">ALUMNO · MUESTRA</span>
                   <img id="overlayDetailStudentImage" alt="Región equivalente de la muestra del alumno">
+                </div>
+                <div class="overlay-detail-zoom">
+                  <label for="overlayDetailZoom">ZOOM COMPARATIVO</label>
+                  <input id="overlayDetailZoom" type="range" min="50" max="200" step="5" value="100">
+                  <output id="overlayDetailZoomValue" for="overlayDetailZoom">100%</output>
                 </div>
               </div>
             </div>
@@ -1498,23 +1507,36 @@ const overlayStudentRegion=document.getElementById("overlayStudentRegion");
 const overlayDetailView=document.getElementById("overlayDetailView");
 const overlayDetailModelImage=document.getElementById("overlayDetailModelImage");
 const overlayDetailStudentImage=document.getElementById("overlayDetailStudentImage");
+const overlayDetailZoom=document.getElementById("overlayDetailZoom");
+const overlayDetailZoomValue=document.getElementById("overlayDetailZoomValue");
 function overlayPositionComparisonImage(target,source,pane){
  if(!source.naturalWidth||!source.naturalHeight)return;
  const pw=pane.clientWidth,ph=pane.clientHeight;
  if(!pw||!ph)return;
- // Encuadre moderado: la región ocupa aproximadamente el 74% del panel antes del zoom recomendado de 1.35×.
  const cropWidth=source.naturalWidth*overlayRegion.width;
  const cropHeight=source.naturalHeight*overlayRegion.height;
- const scale=Math.min((pw*.74)/cropWidth,(ph*.74)/cropHeight)*1.35;
+ const zoom=Number(overlayDetailZoom.value)/100;
+ const scale=Math.min((pw*.78)/cropWidth,(ph*.78)/cropHeight)*zoom;
  const w=source.naturalWidth*scale,h=source.naturalHeight*scale;
  target.src=source.currentSrc||source.src;
  target.style.width=w+"px";target.style.height=h+"px";
  target.style.left=(pw/2-(overlayRegion.left+overlayRegion.width/2)*w)+"px";
  target.style.top=(ph/2-(overlayRegion.top+overlayRegion.height/2)*h)+"px";
 }
+function overlayRefreshDetailZoom(){
+ overlayDetailZoomValue.textContent=overlayDetailZoom.value+"%";
+ if(overlayDetailView.hidden||!overlayRegion)return;
+ const panes=overlayDetailView.querySelectorAll(".overlay-detail-pane");
+ if(panes.length!==2)return;
+ overlayPositionComparisonImage(overlayDetailModelImage,overlayModelImage,panes[0]);
+ overlayPositionComparisonImage(overlayDetailStudentImage,overlayStudentImage,panes[1]);
+}
+overlayDetailZoom.addEventListener("input",overlayRefreshDetailZoom);
 function overlayShowDetail(){
  if(!overlayRegion||overlayRegion.width<.005||overlayRegion.height<.005)return;
  if(!overlayModelImage.naturalWidth||!overlayStudentImage.naturalWidth)return;
+ overlayDetailZoom.value="100";
+ overlayDetailZoomValue.textContent="100%";
  overlayDetailView.hidden=false;
  const panes=overlayDetailView.querySelectorAll(".overlay-detail-pane");
  if(panes.length!==2){overlayDetailView.hidden=true;return;}
