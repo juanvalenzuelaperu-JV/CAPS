@@ -181,7 +181,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 @media(max-width:650px){.overlay-detail-dialog{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;width:94vw;height:88vh}.overlay-detail-pane{min-height:0}.overlay-detail-zoom{gap:8px;padding:10px}.overlay-detail-zoom label{font-size:9px}}
 
 .overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
-.overlay-region-clear{padding:7px 10px;font-size:9px}
 .overlay-layer-frame.is-movable{pointer-events:auto;cursor:grab;border:1px dashed rgba(42,67,91,.72);touch-action:none}
 .overlay-layer-frame.is-movable:active{cursor:grabbing}
 .overlay-model-frame{z-index:1}
@@ -376,8 +375,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
               <div class="overlay-toolbar" role="group" aria-label="Herramientas de comparación">
                 
                 <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
-                <button class="btn btn-quiet overlay-region-clear" id="overlayClearRegion" type="button" disabled>LIMPIAR MARCA</button>
-                <span class="overlay-tool-divider"></span>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
               </div>
@@ -1275,7 +1272,6 @@ const overlayModelSelect=document.getElementById("overlayModel");
 const overlaySampleSelect=document.getElementById("overlaySample");
 const overlayStatus=document.getElementById("overlayStatus");
 const overlayWorkspace=document.getElementById("overlayWorkspace");
-const overlayClearRegionButton=document.getElementById("overlayClearRegion");
 const overlayStage=document.getElementById("overlayStage");
 const overlayModelImage=document.getElementById("overlayModelImage");
 const overlayStudentImage=document.getElementById("overlayStudentImage");
@@ -1558,7 +1554,6 @@ function overlayRenderRegion(){
   el.style.left=(overlayRegion.left*100)+"%";el.style.top=(overlayRegion.top*100)+"%";
   el.style.width=(overlayRegion.width*100)+"%";el.style.height=(overlayRegion.height*100)+"%";
  });
- overlayClearRegionButton.disabled=!overlayRegion;
 }
 function overlayClearRegion(){overlayHideDetail();overlayRegion=null;overlayRegionDrag=null;overlayRenderRegion();}
 function overlayRegionPoint(frame,event){
@@ -1634,7 +1629,6 @@ overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
  }
  overlayDrag=null;
 }));
-overlayClearRegionButton.addEventListener("click",overlayClearRegion);
 
 document.getElementById("overlayBalanceScale").addEventListener("input",event=>{
  const scale=Number(event.target.value)/100;
