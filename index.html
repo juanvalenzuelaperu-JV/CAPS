@@ -170,10 +170,11 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-region-selection.visible{display:block}
 .overlay-detail-view{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,20,.76);backdrop-filter:blur(5px);box-sizing:border-box}
 .overlay-detail-view[hidden]{display:none}
-.overlay-detail-dialog{position:relative;width:min(760px,94vw);height:min(560px,84vh);overflow:hidden;border:2px solid #d9b66b;border-radius:12px;background:#e1e5e9;box-shadow:0 18px 65px rgba(0,0,0,.55)}
-.overlay-detail-pane{position:absolute;inset:0;overflow:hidden;min-width:0;min-height:0;background:#e1e5e9}
+.overlay-detail-dialog{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;width:min(1100px,96vw);height:min(680px,88vh);overflow:hidden;border:2px solid #d9b66b;border-radius:12px;background:#d9b66b;box-shadow:0 18px 65px rgba(0,0,0,.55)}
+.overlay-detail-pane{position:relative;overflow:hidden;min-width:0;min-height:0;background:#e1e5e9}
 .overlay-detail-pane img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .overlay-detail-label{position:absolute;z-index:2;top:10px;left:10px;padding:7px 10px;border-radius:4px;background:rgba(12,25,39,.9);color:#fff;font-size:11px;font-weight:800;letter-spacing:.7px}
+@media(max-width:650px){.overlay-detail-dialog{grid-template-columns:1fr;grid-template-rows:1fr 1fr;width:94vw;height:88vh}.overlay-detail-pane{min-height:0}}
 
 .overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
 .overlay-region-clear{padding:7px 10px;font-size:9px}
@@ -392,7 +393,14 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             </div>
             <div id="overlayDetailView" class="overlay-detail-view" hidden>
               <div class="overlay-detail-dialog">
-                <div class="overlay-detail-pane"><span class="overlay-detail-label" id="overlayDetailLabel">REGIÓN AMPLIADA</span><img id="overlayDetailImage" alt="Región seleccionada ampliada"></div>
+                <div class="overlay-detail-pane">
+                  <span class="overlay-detail-label">CAPS · MODELO OFICIAL</span>
+                  <img id="overlayDetailModelImage" alt="Región seleccionada del modelo CAPS">
+                </div>
+                <div class="overlay-detail-pane">
+                  <span class="overlay-detail-label">ALUMNO · MUESTRA</span>
+                  <img id="overlayDetailStudentImage" alt="Región equivalente de la muestra del alumno">
+                </div>
               </div>
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
@@ -1488,25 +1496,35 @@ const overlayStudentFrame=document.getElementById("overlayStudentFrame");
 const overlayModelRegion=document.getElementById("overlayModelRegion");
 const overlayStudentRegion=document.getElementById("overlayStudentRegion");
 const overlayDetailView=document.getElementById("overlayDetailView");
-const overlayDetailImage=document.getElementById("overlayDetailImage");
-const overlayDetailLabel=document.getElementById("overlayDetailLabel");
+const overlayDetailModelImage=document.getElementById("overlayDetailModelImage");
+const overlayDetailStudentImage=document.getElementById("overlayDetailStudentImage");
+function overlayPositionComparisonImage(target,source,pane){
+ if(!source.naturalWidth||!source.naturalHeight)return;
+ const pw=pane.clientWidth,ph=pane.clientHeight;
+ if(!pw||!ph)return;
+ // Encuadre moderado: la región ocupa aproximadamente el 74% del panel antes del zoom recomendado de 1.35×.
+ const cropWidth=source.naturalWidth*overlayRegion.width;
+ const cropHeight=source.naturalHeight*overlayRegion.height;
+ const scale=Math.min((pw*.74)/cropWidth,(ph*.74)/cropHeight)*1.35;
+ const w=source.naturalWidth*scale,h=source.naturalHeight*scale;
+ target.src=source.currentSrc||source.src;
+ target.style.width=w+"px";target.style.height=h+"px";
+ target.style.left=(pw/2-(overlayRegion.left+overlayRegion.width/2)*w)+"px";
+ target.style.top=(ph/2-(overlayRegion.top+overlayRegion.height/2)*h)+"px";
+}
 function overlayShowDetail(){
  if(!overlayRegion||overlayRegion.width<.005||overlayRegion.height<.005)return;
- const source=overlayRegion.source==="model"?overlayModelImage:overlayStudentImage;
- if(!source.naturalWidth||!source.naturalHeight)return;
+ if(!overlayModelImage.naturalWidth||!overlayStudentImage.naturalWidth)return;
  overlayDetailView.hidden=false;
- const pane=overlayDetailImage.parentElement,pw=pane.clientWidth,ph=pane.clientHeight;
- if(!pw||!ph){overlayDetailView.hidden=true;return;}
- const scale=Math.max(pw/(source.naturalWidth*overlayRegion.width),ph/(source.naturalHeight*overlayRegion.height));
- const w=source.naturalWidth*scale,h=source.naturalHeight*scale;
- overlayDetailImage.src=source.currentSrc||source.src;
- overlayDetailImage.style.width=w+"px";overlayDetailImage.style.height=h+"px";
- overlayDetailImage.style.left=(-overlayRegion.left*w)+"px";overlayDetailImage.style.top=(-overlayRegion.top*h)+"px";
- overlayDetailLabel.textContent=overlayRegion.source==="model"?"LUPA · MODELO CAPS":"LUPA · ALUMNO";
+ const panes=overlayDetailView.querySelectorAll(".overlay-detail-pane");
+ if(panes.length!==2){overlayDetailView.hidden=true;return;}
+ overlayPositionComparisonImage(overlayDetailModelImage,overlayModelImage,panes[0]);
+ overlayPositionComparisonImage(overlayDetailStudentImage,overlayStudentImage,panes[1]);
 }
 function overlayHideDetail(){
  overlayDetailView.hidden=true;
- overlayDetailImage.removeAttribute("src");
+ overlayDetailModelImage.removeAttribute("src");
+ overlayDetailStudentImage.removeAttribute("src");
 }
 overlayDetailView.addEventListener("click",event=>{if(event.target===overlayDetailView)overlayHideDetail();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!overlayDetailView.hidden)overlayHideDetail();});
