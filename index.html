@@ -1605,12 +1605,23 @@ function overlayApplyStudentTransform(){
 }
 function overlayStartLayerDrag(layer,event){
  if(event.button!==0)return;
- if(overlayMode==="difference"){overlayBeginRegion(layer==="model"?overlayModelFrame:overlayStudentFrame,event);return;}
+ if(overlayMode==="difference"){
+  const frame=layer==="model"?overlayModelFrame:overlayStudentFrame;
+  if(overlayRegion){
+   const p=overlayRegionPoint(frame,event),r=overlayRegion;
+   const inside=p.x>=r.left&&p.x<=r.left+r.width&&p.y>=r.top&&p.y<=r.top+r.height;
+   if(!inside){overlayClearRegion();event.preventDefault();event.stopPropagation();return;}
+  }
+  overlayBeginRegion(frame,event);return;
+ }
  const offset=layer==="model"?overlayModelOffset:overlayStudentOffset;
  overlayDrag={layer,x:event.clientX,y:event.clientY,originX:offset.x,originY:offset.y};
  event.currentTarget.setPointerCapture(event.pointerId);
  event.preventDefault();
 }
+overlayStage.addEventListener("pointerdown",event=>{
+ if(overlayMode==="difference"&&event.target===overlayStage&&overlayRegion)overlayClearRegion();
+});
 overlayModelFrame.addEventListener("pointerdown",event=>overlayStartLayerDrag("model",event));
 overlayStudentFrame.addEventListener("pointerdown",event=>overlayStartLayerDrag("student",event));
 function overlayMoveActiveLayer(event){
