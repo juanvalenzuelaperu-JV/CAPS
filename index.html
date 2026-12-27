@@ -1360,11 +1360,30 @@ async function overlayCalibratedImage(item,label){
   pixels[i+3]=Math.round(pixels[i+3]*Math.max(.35,Math.min(1,(hi-lo-24)/35)));
  }
  context.putImageData(frame,0,0);
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+ // Encuadra únicamente la montaña conservada y añade aire alrededor sin modificar sus píxeles.
+ let minX=width,minY=height,maxX=-1,maxY=-1;
+ for(let p=0;p<total;p++){
+  if(!candidate[p])continue;
+  const x=p%width,y=(p/width)|0;
+  if(x<minX)minX=x;if(x>maxX)maxX=x;
+  if(y<minY)minY=y;if(y>maxY)maxY=y;
+ }
+ if(maxX<minX||maxY<minY)throw new Error("No se encontró una montaña espectral dominante en "+label+".");
+ const mountainWidth=maxX-minX+1,mountainHeight=maxY-minY+1;
+ const padX=Math.max(12,Math.round(mountainWidth*.10));
+ const padY=Math.max(12,Math.round(mountainHeight*.12));
+ const cropLeft=Math.max(0,minX-padX),cropTop=Math.max(0,minY-padY);
+ const cropRight=Math.min(width,maxX+padX+1),cropBottom=Math.min(height,maxY+padY+1);
+ const cropCanvas=document.createElement("canvas");
+ cropCanvas.width=cropRight-cropLeft;cropCanvas.height=cropBottom-cropTop;
+ const cropContext=cropCanvas.getContext("2d");
+ if(!cropContext)throw new Error("No se pudo encuadrar la montaña espectral de "+label+".");
+ cropContext.drawImage(canvas,cropLeft,cropTop,cropCanvas.width,cropCanvas.height,0,0,cropCanvas.width,cropCanvas.height);
+ const blob=await new Promise(resolve=>cropCanvas.toBlob(resolve,"image/png"));
  if(!blob)throw new Error("No se pudo generar la versión PNG temporal de "+label+".");
  const processedUrl=URL.createObjectURL(blob);
  overlayGeneratedUrls.push(processedUrl);
- return {url:processedUrl,originalUrl:imageUrl,metadata:{captureMode:"stored_original_image",imageProcessing:"temporary_prominent_mountain_isolation"}};
+ return {url:processedUrl,originalUrl:imageUrl,metadata:{captureMode:"stored_original_image",imageProcessing:"temporary_prominent_mountain_isolation_with_margin",margin:{horizontal:10,vertical:12}}};
 }
 async function overlayRender(){
  const sequence=++overlayRenderSequence;
