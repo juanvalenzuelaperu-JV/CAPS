@@ -168,12 +168,12 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-frame-label{position:absolute;top:6px;left:6px;z-index:4;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px;line-height:1.2;pointer-events:none;white-space:nowrap}
 .overlay-region-selection{position:absolute;z-index:5;box-sizing:border-box;border:2px solid #ffc857;background:rgba(255,200,87,.16);pointer-events:none;display:none}
 .overlay-region-selection.visible{display:block}
-.overlay-detail-view{position:absolute;right:10px;bottom:10px;z-index:20;width:min(280px,calc(100% - 20px));height:190px;display:block;overflow:hidden;border:2px solid #d9b66b;border-radius:9px;background:#e1e5e9;box-shadow:0 8px 28px rgba(0,0,0,.38);box-sizing:border-box;pointer-events:none}
+.overlay-detail-view{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,20,.76);backdrop-filter:blur(5px);box-sizing:border-box}
 .overlay-detail-view[hidden]{display:none}
+.overlay-detail-dialog{position:relative;width:min(760px,94vw);height:min(560px,84vh);overflow:hidden;border:2px solid #d9b66b;border-radius:12px;background:#e1e5e9;box-shadow:0 18px 65px rgba(0,0,0,.55)}
 .overlay-detail-pane{position:absolute;inset:0;overflow:hidden;min-width:0;min-height:0;background:#e1e5e9}
 .overlay-detail-pane img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.overlay-detail-label{position:absolute;z-index:2;top:7px;left:7px;padding:5px 8px;border-radius:3px;background:rgba(12,25,39,.88);color:#fff;font-size:10px;font-weight:800;letter-spacing:.7px}
-.overlay-detail-close{position:absolute;right:7px;bottom:7px;z-index:3;padding:7px 9px;border:1px solid #7c8997;border-radius:5px;background:#fff;color:#243447;font-size:8px;font-weight:800;cursor:pointer;pointer-events:auto}
+.overlay-detail-label{position:absolute;z-index:2;top:10px;left:10px;padding:7px 10px;border-radius:4px;background:rgba(12,25,39,.9);color:#fff;font-size:11px;font-weight:800;letter-spacing:.7px}
 
 .overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
 .overlay-region-clear{padding:7px 10px;font-size:9px}
@@ -389,10 +389,12 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div id="overlayStage" class="overlay-stage mode-overlay">
               <div id="overlayModelFrame" class="overlay-layer-frame overlay-model-frame"><img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS"><span class="overlay-frame-label">MODELO CAPS</span><div id="overlayModelRegion" class="overlay-region-selection" aria-hidden="true"></div></div>
               <div id="overlayStudentFrame" class="overlay-layer-frame overlay-student-frame"><img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno"><span class="overlay-frame-label">ALUMNO</span><div id="overlayStudentRegion" class="overlay-region-selection" aria-hidden="true"></div></div>
-              <div id="overlayDetailView" class="overlay-detail-view" hidden>
-                <div class="overlay-detail-pane"><span class="overlay-detail-label" id="overlayDetailLabel">REGIÓN AMPLIADA</span><img id="overlayDetailImage" alt="Región seleccionada ampliada como lupa"></div>
-                <button id="overlayDetailClose" class="overlay-detail-close" type="button">VOLVER A VISTA GENERAL</button>
+            </div>
+            <div id="overlayDetailView" class="overlay-detail-view" hidden>
+              <div class="overlay-detail-dialog">
+                <div class="overlay-detail-pane"><span class="overlay-detail-label" id="overlayDetailLabel">REGIÓN AMPLIADA</span><img id="overlayDetailImage" alt="Región seleccionada ampliada"></div>
               </div>
+            </div>
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
@@ -1489,7 +1491,6 @@ const overlayStudentRegion=document.getElementById("overlayStudentRegion");
 const overlayDetailView=document.getElementById("overlayDetailView");
 const overlayDetailImage=document.getElementById("overlayDetailImage");
 const overlayDetailLabel=document.getElementById("overlayDetailLabel");
-const overlayDetailClose=document.getElementById("overlayDetailClose");
 function overlayShowDetail(){
  if(!overlayRegion||overlayRegion.width<.005||overlayRegion.height<.005)return;
  const source=overlayRegion.source==="model"?overlayModelImage:overlayStudentImage;
@@ -1508,7 +1509,8 @@ function overlayHideDetail(){
  overlayDetailView.hidden=true;
  overlayDetailImage.removeAttribute("src");
 }
-overlayDetailClose.addEventListener("click",overlayHideDetail);
+overlayDetailView.addEventListener("click",event=>{if(event.target===overlayDetailView)overlayHideDetail();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!overlayDetailView.hidden)overlayHideDetail();});
 window.addEventListener("resize",()=>{if(!overlayDetailView.hidden)overlayShowDetail();});
 function overlayRenderRegion(){
  [overlayModelRegion,overlayStudentRegion].forEach(el=>{
@@ -1525,6 +1527,7 @@ function overlayRegionPoint(frame,event){
  return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};
 }
 function overlayBeginRegion(frame,event){
+ overlayHideDetail();
  const p=overlayRegionPoint(frame,event);overlayRegionDrag={frame,startX:p.x,startY:p.y,currentX:p.x,currentY:p.y};
  overlayRegion={left:p.x,top:p.y,width:0,height:0};overlayRenderRegion();
  event.currentTarget.setPointerCapture(event.pointerId);event.preventDefault();event.stopPropagation();
