@@ -1411,6 +1411,7 @@ async function overlayRender(){
   overlayRawModelImage.src=modelResult.originalUrl;overlayRawStudentImage.src=sampleResult.originalUrl;
   await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode(),overlayRawModelImage.decode(),overlayRawStudentImage.decode()]);
   if(sequence!==overlayRenderSequence)return;
+  overlayWorkspace.hidden=false;
   overlaySizeLayerFrames();
   // Se conserva el lienzo temporal completo y el eje fijo; no se recortan ni deforman las capas.
   overlayResetStudentTransform();
@@ -1452,6 +1453,12 @@ function overlaySetMovableLayer(){
  overlayModelFrame.classList.toggle("is-movable",overlayMoveLayer==="model");
  overlayStudentFrame.classList.toggle("is-movable",overlayMoveLayer==="student");
 }
+window.addEventListener("resize",()=>{
+ if(overlayWorkspace.hidden)return;
+ overlaySizeLayerFrames();
+ overlayApplyModelTransform();
+ overlayApplyStudentTransform();
+});
 function overlayApplyModelTransform(){
  overlayModelFrame.style.transform="translate(calc(-50% + "+overlayModelOffset.x+"px),calc(-50% + "+overlayModelOffset.y+"px)) scale("+(overlayModelScale*overlayViewZoom)+")";
 }
