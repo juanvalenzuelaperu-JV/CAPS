@@ -168,13 +168,12 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-frame-label{position:absolute;top:6px;left:6px;z-index:4;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px;line-height:1.2;pointer-events:none;white-space:nowrap}
 .overlay-region-selection{position:absolute;z-index:5;box-sizing:border-box;border:2px solid #ffc857;background:rgba(255,200,87,.16);pointer-events:none;display:none}
 .overlay-region-selection.visible{display:block}
-.overlay-detail-view{position:absolute;inset:0;z-index:10;display:block;padding:0;background:#101820;box-sizing:border-box}
+.overlay-detail-view{position:absolute;right:10px;bottom:10px;z-index:20;width:min(280px,calc(100% - 20px));height:190px;display:block;overflow:hidden;border:2px solid #d9b66b;border-radius:9px;background:#e1e5e9;box-shadow:0 8px 28px rgba(0,0,0,.38);box-sizing:border-box;pointer-events:none}
 .overlay-detail-view[hidden]{display:none}
-.overlay-detail-pane{position:absolute;inset:0;overflow:hidden;min-width:0;min-height:0;background:#101820}
-.overlay-detail-pane img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
-.overlay-detail-label{position:absolute;z-index:2;top:8px;left:8px;padding:5px 8px;border-radius:3px;background:rgba(12,25,39,.88);color:#fff;font-size:10px;font-weight:800;letter-spacing:.7px}
-.overlay-detail-close{position:absolute;right:10px;bottom:10px;z-index:3;padding:8px 12px;border:1px solid #7c8997;border-radius:5px;background:#fff;color:#243447;font-size:9px;font-weight:800;cursor:pointer}
-.overlay-stage.is-detail-view .overlay-layer-frame{display:none}
+.overlay-detail-pane{position:absolute;inset:0;overflow:hidden;min-width:0;min-height:0;background:#e1e5e9}
+.overlay-detail-pane img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.overlay-detail-label{position:absolute;z-index:2;top:7px;left:7px;padding:5px 8px;border-radius:3px;background:rgba(12,25,39,.88);color:#fff;font-size:10px;font-weight:800;letter-spacing:.7px}
+.overlay-detail-close{position:absolute;right:7px;bottom:7px;z-index:3;padding:7px 9px;border:1px solid #7c8997;border-radius:5px;background:#fff;color:#243447;font-size:8px;font-weight:800;cursor:pointer;pointer-events:auto}
 
 .overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
 .overlay-region-clear{padding:7px 10px;font-size:9px}
@@ -1496,16 +1495,17 @@ function overlayShowDetail(){
  const source=overlayRegion.source==="model"?overlayModelImage:overlayStudentImage;
  if(!source.naturalWidth||!source.naturalHeight)return;
  const pane=overlayDetailImage.parentElement,pw=pane.clientWidth,ph=pane.clientHeight;
+ if(!pw||!ph)return;
  const scale=Math.max(pw/(source.naturalWidth*overlayRegion.width),ph/(source.naturalHeight*overlayRegion.height));
  const w=source.naturalWidth*scale,h=source.naturalHeight*scale;
  overlayDetailImage.src=source.currentSrc||source.src;
  overlayDetailImage.style.width=w+"px";overlayDetailImage.style.height=h+"px";
  overlayDetailImage.style.left=(-overlayRegion.left*w)+"px";overlayDetailImage.style.top=(-overlayRegion.top*h)+"px";
  overlayDetailLabel.textContent=overlayRegion.source==="model"?"LUPA · MODELO CAPS":"LUPA · ALUMNO";
- overlayDetailView.hidden=false;overlayStage.classList.add("is-detail-view");
+ overlayDetailView.hidden=false;
 }
 function overlayHideDetail(){
- overlayDetailView.hidden=true;overlayStage.classList.remove("is-detail-view");
+ overlayDetailView.hidden=true;
  overlayDetailImage.removeAttribute("src");
 }
 overlayDetailClose.addEventListener("click",overlayHideDetail);
