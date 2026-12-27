@@ -159,8 +159,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-field{background:rgba(4,13,24,.34);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
 .overlay-field label{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
 .overlay-field select{width:100%;padding:11px;background:#091523;border:1px solid var(--line);border-radius:6px;color:var(--white);min-width:0}
-.overlay-stage-wrap{background:#eef2f6;border:1px solid #cbd5df;border-radius:10px;padding:12px;margin-top:14px}
-.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#e3e9ef;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
+.overlay-stage-wrap{background:#E1E5E9;border:1px solid #cbd5df;border-radius:10px;padding:12px;margin-top:14px}
+.overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;overflow:hidden;background:#E1E5E9;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
 .overlay-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .overlay-stage .overlay-student{opacity:.5}
 .overlay-stage img{transform-origin:center center;transition:transform .15s ease}
@@ -238,6 +238,19 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-metric-track{height:7px;background:rgba(255,255,255,.1);border-radius:9px;overflow:hidden}
 .overlay-metric-track span{display:block;height:100%;background:var(--cyan);border-radius:9px}
 .overlay-report-note{padding:12px;border:1px solid rgba(103,214,229,.22);background:rgba(103,214,229,.06);border-radius:7px;color:#c7d9e6;font-size:11px;line-height:1.65;margin-top:12px}
+.overlay-raw-modal{position:fixed;inset:0;z-index:1300;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,12,22,.86);backdrop-filter:blur(7px)}
+.overlay-raw-modal.open{display:flex}
+.overlay-raw-card{position:relative;width:min(1180px,100%);max-height:92vh;overflow:auto;background:#e8edf2;color:#172333;border:1px solid #aebbc8;border-radius:9px;box-shadow:0 24px 90px rgba(0,0,0,.55);padding:22px}
+.overlay-raw-close{position:absolute;right:12px;top:12px;width:34px;height:32px;border:1px solid #9aa8b7;border-radius:5px;background:#f7f9fb;color:#263647;font-size:20px;line-height:1;cursor:pointer}
+.overlay-raw-close:hover{background:#dce4ec;border-color:#687b8e}
+.overlay-raw-head{padding-right:42px;margin-bottom:16px}
+.overlay-raw-head h3{font-size:16px;letter-spacing:.5px}
+.overlay-raw-head p{font-size:11px;color:#526274;margin-top:3px}
+.overlay-raw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.overlay-raw-panel{min-width:0;border:1px solid #bac5cf;border-radius:7px;background:#dce3e9;padding:10px}
+.overlay-raw-panel strong{display:block;font-size:10px;letter-spacing:1px;color:#34465a;margin-bottom:8px}
+.overlay-raw-panel img{display:block;width:100%;max-height:65vh;object-fit:contain;background:#101010;border-radius:4px}
+@media(max-width:700px){.overlay-raw-card{padding:16px}.overlay-raw-grid{grid-template-columns:1fr}.overlay-raw-panel img{max-height:42vh}}
 .overlay-report-close{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--white);border-radius:6px;padding:7px 11px;cursor:pointer}
 @media(max-width:620px){.overlay-score{grid-template-columns:1fr}.overlay-metric{grid-template-columns:115px 1fr 40px}.overlay-report-card{padding:15px}}
 
@@ -355,6 +368,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
               </div>
             </div>
             <div class="overlay-action overlay-action-compact">
+              <button class="btn btn-quiet" id="overlayRawButton" type="button">EN CRUDO</button>
               <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
             </div>
             <div id="overlayStage" class="overlay-stage mode-overlay">
@@ -376,6 +390,16 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
   <div class="overlay-report-card">
     <div class="overlay-report-head"><div><h3 id="overlayReportTitle">Informe técnico de similitud</h3><p id="overlayReportSubtitle">Comparación experimental entre el modelo CAPS y la muestra del alumno.</p></div><button class="overlay-report-close" id="overlayReportClose" type="button">CERRAR</button></div>
     <div id="overlayReportBody"></div>
+  </div>
+</div>
+<div class="overlay-raw-modal" id="overlayRawModal" role="dialog" aria-modal="true" aria-labelledby="overlayRawTitle">
+  <div class="overlay-raw-card">
+    <button class="overlay-raw-close" id="overlayRawClose" type="button" aria-label="Cerrar ventana EN CRUDO" title="Cerrar">×</button>
+    <div class="overlay-raw-head"><h3 id="overlayRawTitle">ESPECTROGRAMAS EN CRUDO</h3><p>Consulta de los archivos originales almacenados. Estas imágenes no se procesan ni se modifican.</p></div>
+    <div class="overlay-raw-grid">
+      <div class="overlay-raw-panel"><strong>MODELO CAPS · ORIGINAL</strong><img id="overlayRawModelImage" alt="Espectrograma original del modelo CAPS"></div>
+      <div class="overlay-raw-panel"><strong>ALUMNO · ORIGINAL</strong><img id="overlayRawStudentImage" alt="Espectrograma original del alumno"></div>
+    </div>
   </div>
 </div>
 <div class="model-modal" id="saveModelModal" role="dialog" aria-modal="true" aria-labelledby="saveModelTitle">
@@ -1209,6 +1233,9 @@ const overlayModelImage=document.getElementById("overlayModelImage");
 const overlayStudentImage=document.getElementById("overlayStudentImage");
 const overlayModelAudio=document.getElementById("overlayModelAudio");
 const overlayStudentAudio=document.getElementById("overlayStudentAudio");
+const overlayRawModal=document.getElementById("overlayRawModal");
+const overlayRawModelImage=document.getElementById("overlayRawModelImage");
+const overlayRawStudentImage=document.getElementById("overlayRawStudentImage");
 let overlayMode="overlay";
 function overlaySetStatus(text,error=false){overlayStatus.textContent=text;overlayStatus.style.borderColor=error?"#a94b55":"var(--line)";overlayStatus.style.color=error?"#ffabab":"var(--muted)";}
 function overlaySelectOptions(select,items,placeholder,labelFn){
@@ -1263,6 +1290,8 @@ function overlaySetMode(mode){
 }
 function overlayClearMedia(){
  overlayModelImage.removeAttribute("src");overlayStudentImage.removeAttribute("src");
+ overlayRawModelImage.removeAttribute("src");overlayRawStudentImage.removeAttribute("src");
+ overlayRawModal.classList.remove("open");
  overlayModelAudio.pause();overlayStudentAudio.pause();
  overlayModelAudio.removeAttribute("src");overlayStudentAudio.removeAttribute("src");
  overlayModelAudio.load();overlayStudentAudio.load();
@@ -1275,7 +1304,30 @@ function overlayReleaseGeneratedUrls(){
 async function overlayCalibratedImage(item,label){
  const imageUrl=item.spectrogram_url;
  if(!imageUrl)throw new Error("No existe una imagen original guardada para "+label+". Las muestras antiguas sin imagen directa no se reconstruirán.");
- return {url:imageUrl,metadata:{captureMode:"stored_original_image",imageProcessing:"none"}};
+ const source=new Image();
+ source.crossOrigin="anonymous";source.src=imageUrl;
+ await source.decode();
+ const canvas=document.createElement("canvas");
+ canvas.width=source.naturalWidth;canvas.height=source.naturalHeight;
+ const context=canvas.getContext("2d",{willReadFrequently:true});
+ if(!context)throw new Error("El navegador no pudo preparar la imagen temporal de "+label+".");
+ context.drawImage(source,0,0);
+ const frame=context.getImageData(0,0,canvas.width,canvas.height),pixels=frame.data;
+ for(let i=0;i<pixels.length;i+=4){
+  const red=pixels[i],green=pixels[i+1],blue=pixels[i+2],peak=Math.max(red,green,blue);
+  let keep=1;
+  if(peak<=34)keep=0;
+  else if(peak<54)keep=(peak-34)/20;
+  const deepIndigo=red<42&&green<58&&blue<92&&blue>red*1.25&&blue>green*1.08;
+  if(deepIndigo)keep=0;
+  pixels[i+3]=Math.round(pixels[i+3]*keep);
+ }
+ context.putImageData(frame,0,0);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+ if(!blob)throw new Error("No se pudo generar la versión PNG temporal de "+label+".");
+ const processedUrl=URL.createObjectURL(blob);
+ overlayGeneratedUrls.push(processedUrl);
+ return {url:processedUrl,originalUrl:imageUrl,metadata:{captureMode:"stored_original_image",imageProcessing:"temporary_transparency_png"}};
 }
 async function overlayRender(){
  const sequence=++overlayRenderSequence;
@@ -1294,10 +1346,10 @@ async function overlayRender(){
   const [modelResult,sampleResult]=await Promise.all([overlayCalibratedImage(model,"modelo CAPS"),overlayCalibratedImage(sample,"muestra del alumno")]);
   if(sequence!==overlayRenderSequence)return;
   
-  // Solicitar carga CORS anónima antes de asignar src para permitir lectura segura de píxeles en canvas.
-  overlayModelImage.crossOrigin="anonymous";overlayStudentImage.crossOrigin="anonymous";
+  // Las capas del laboratorio reciben PNG temporales; EN CRUDO conserva las URL originales.
   overlayModelImage.src=modelResult.url;overlayStudentImage.src=sampleResult.url;
-  await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode()]);
+  overlayRawModelImage.src=modelResult.originalUrl;overlayRawStudentImage.src=sampleResult.originalUrl;
+  await Promise.all([overlayModelImage.decode(),overlayStudentImage.decode(),overlayRawModelImage.decode(),overlayRawStudentImage.decode()]);
   if(sequence!==overlayRenderSequence)return;
   // Se conservan las dimensiones nativas de cada archivo: no se exige una resolución fija ni se deforma la imagen.
   overlayStage.style.aspectRatio=overlayModelImage.naturalWidth+" / "+overlayModelImage.naturalHeight;
@@ -1309,14 +1361,14 @@ async function overlayRender(){
   document.getElementById("overlayStudentScaleValue").textContent="100%";
   overlayApplyModelTransform();overlayApplyStudentTransform();
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
-  overlaySetStatus(compatibility.text+" Se muestran las imágenes originales almacenadas, sin alterarlas.");
+  overlaySetStatus(compatibility.text+" Se muestran versiones PNG temporales con fondo transparente. Los originales permanecen intactos en Supabase.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
   const opacity=Number(document.getElementById("overlayOpacity").value)/100;
   overlayStudentImage.style.opacity=String(opacity);
-  document.getElementById("overlayModelTag").textContent="CAPS · IMAGEN ORIGINAL";
-  document.getElementById("overlayStudentTag").textContent="ALUMNO · IMAGEN ORIGINAL";
-  document.getElementById("overlayScaleTag").textContent="Imagen original · captura 0–1,2 s · sin procesamiento";
+  document.getElementById("overlayModelTag").textContent="CAPS · VERSIÓN LIMPIA";
+  document.getElementById("overlayStudentTag").textContent="ALUMNO · VERSIÓN LIMPIA";
+  document.getElementById("overlayScaleTag").textContent="PNG temporal · transparencia visual · originales intactos";
  }catch(error){
   if(sequence===overlayRenderSequence){overlayWorkspace.hidden=true;overlaySetStatus(error?.message||"No se pudieron reconstruir los espectrogramas calibrados.",true);}
  }
@@ -1425,6 +1477,12 @@ function overlayScoreFeatures(model,sample){
 }
 function overlayOpenReport(html){document.getElementById("overlayReportBody").innerHTML=html;document.getElementById("overlayReport").classList.add("open");}
 document.getElementById("overlayReportClose").addEventListener("click",()=>document.getElementById("overlayReport").classList.remove("open"));
+function overlayOpenRaw(){if(!overlayRawModelImage.src||!overlayRawStudentImage.src)return;overlayRawModal.classList.add("open");}
+function overlayCloseRaw(){overlayRawModal.classList.remove("open");}
+document.getElementById("overlayRawButton").addEventListener("click",overlayOpenRaw);
+document.getElementById("overlayRawClose").addEventListener("click",overlayCloseRaw);
+overlayRawModal.addEventListener("click",event=>{if(event.target===overlayRawModal)overlayCloseRaw();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlayRawModal.classList.contains("open"))overlayCloseRaw();});
 document.getElementById("overlayReport").addEventListener("click",event=>{if(event.target.id==="overlayReport")event.currentTarget.classList.remove("open");});
 document.getElementById("overlayEvaluateButton").addEventListener("click",async()=>{
  const model=allModels.find(x=>x.id===overlayModelSelect.value),sample=allRecords.find(x=>x.id===overlaySampleSelect.value);
