@@ -838,7 +838,12 @@ function setVaultTab(tab) {
   document.getElementById("modelsView").classList.toggle("active", models);
   document.getElementById("overlayView").classList.toggle("active", overlay);
   if (models) loadModels();
-  if (overlay && typeof overlayRefreshPhonemes === "function") overlayRefreshPhonemes();
+  if (overlay) {
+    overlaySetStatus("Cargando modelos oficiales y muestras de alumnos…");
+    Promise.all([loadModels(), loadRecords()])
+      .then(() => overlayRefreshPhonemes())
+      .catch(error => overlaySetStatus(error?.message || "No se pudieron cargar los registros para la superposición.", true));
+  }
 }
 document.getElementById("samplesTab").addEventListener("click", () => setVaultTab("samples"));
 document.getElementById("modelsTab").addEventListener("click", () => setVaultTab("models"));
