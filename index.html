@@ -547,6 +547,7 @@ function createSampleCard(record) {
   tags.className = "meta";
   [
     record.phoneme ? "Fonema /" + record.phoneme + "/" : "",
+    record.folder_path ? "Carpeta · " + record.folder_path.split("/").filter(Boolean).pop() : "",
     record.phoneme_category ? record.phoneme_category.toUpperCase() : "",
     record.quality_status ? "QUALITY · "+record.quality_status.toUpperCase() : "",
     record.processing_metadata?.selectedSegment ? "SEGMENT · "+record.processing_metadata.selectedSegment.startMs+"–"+record.processing_metadata.selectedSegment.endMs+" ms" : "",
@@ -1187,8 +1188,7 @@ function renderPhonemeChoices(category) {
         selectedModelPhoneme=phoneme;
         root.querySelectorAll(".model-phoneme").forEach(item=>item.classList.toggle("active",item===button));
         document.getElementById("selectedModelPhoneme").textContent="Fonema seleccionado: /"+phoneme+"/";
-        const safeName=phoneme.replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_|_$/g,"");
-        document.getElementById("modelFolderName").value=MODEL_CATEGORY_PREFIX[category]+"_"+safeName;
+        document.getElementById("modelFolderName").value=phoneme;
         document.getElementById("createModelFolderButton").disabled=false;
       });
       grid.appendChild(button);
@@ -1219,14 +1219,6 @@ document.getElementById("createModelFolderButton").addEventListener("click",asyn
   const button=document.getElementById("createModelFolderButton");
   const folderName=document.getElementById("modelFolderName").value.trim();
   if(!pendingModelCapture||!selectedModelCategory||!selectedModelPhoneme||!folderName)return;
-  const duplicate=allModels.find(model=>model.category===selectedModelCategory&&model.phoneme===selectedModelPhoneme);
-  if(duplicate){
-    closeModelModal("saveModelModal");
-    if(confirm("Ya existe una carpeta para /"+selectedModelPhoneme+"/. ¿Deseas abrir el modelo existente?")){
-      showModelDetails(duplicate);
-    }
-    return;
-  }
   button.disabled=true;button.textContent="GUARDANDO…";
   message(document.getElementById("saveModelMessage"),"Creando la carpeta privada y guardando los cuatro archivos…");
   try{
