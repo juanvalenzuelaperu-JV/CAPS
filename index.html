@@ -175,8 +175,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .overlay-toolbar .btn{padding:9px 12px}
 .overlay-toolbar .btn.active{background:var(--gold);color:#101827;border-color:var(--gold)}
-.overlay-opacity{display:flex;align-items:center;gap:12px;flex:1;min-width:220px;color:var(--muted);font-size:11px}
-.overlay-opacity input{width:100%;accent-color:var(--gold)}
 .overlay-balance-control{min-width:230px;gap:8px}
 .overlay-balance-control input{flex:1;min-width:90px}
 .overlay-balance-control output{font-size:9px;font-weight:800;min-width:82px;text-align:right;color:var(--gold)}
@@ -193,8 +191,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-tools-compact .overlay-toolbar{gap:5px;margin:0;align-items:center}
 .overlay-tools-compact .overlay-toolbar .btn,.overlay-layer-controls .btn{padding:6px 9px;font-size:9px;letter-spacing:.45px}
 .overlay-tool-divider{height:20px;border-left:1px solid var(--line);margin:0 3px}
-.overlay-tools-compact .overlay-opacity{min-width:135px;gap:6px;font-size:9px}
-.overlay-tools-compact .overlay-opacity input{min-width:55px}
 .overlay-layer-controls{gap:8px;padding:7px 9px;margin:0;font-size:10px}
 .overlay-layer-controls label{gap:5px;white-space:nowrap}
 .overlay-layer-controls input[type=checkbox]{width:13px;height:13px}
@@ -367,7 +363,6 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
                 <span class="overlay-tool-divider"></span>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
-                <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="100"><span>ALUMNO</span></label>
               </div>
               <div class="overlay-layer-controls">
                 
@@ -1425,8 +1420,6 @@ async function overlayRender(){
   overlaySetStatus(compatibility.text+" Filtro máximo: solo sobreviven montañas extraordinariamente intensas, amplias y compactas; los trazos secundarios quedan transparentes. PNG temporal; originales intactos en Supabase.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
-  const opacity=Number(document.getElementById("overlayOpacity").value)/100;
-  overlayStudentImage.style.opacity=String(opacity);
   document.getElementById("overlayModelTag").textContent="CAPS · VERSIÓN LIMPIA";
   document.getElementById("overlayStudentTag").textContent="ALUMNO · VERSIÓN LIMPIA";
   document.getElementById("overlayScaleTag").textContent="PNG temporal · filtro máximo · originales intactos";
@@ -1607,7 +1600,6 @@ setVaultTab=function(tab){
 overlayPhoneme.addEventListener("change",overlayOnPhonemeChange);
 overlayModelSelect.addEventListener("change",overlayRender);
 overlaySampleSelect.addEventListener("change",overlayRender);
-document.getElementById("overlayOpacity").addEventListener("input",event=>{overlayStudentImage.style.opacity=String(Number(event.target.value)/100);});
 document.querySelectorAll("[data-overlay-mode]").forEach(button=>button.addEventListener("click",()=>overlaySetMode(button.dataset.overlayMode)));
 document.querySelectorAll("[data-overlay-zoom]").forEach(button=>button.addEventListener("click",()=>{
  overlayViewZoom=Number(button.dataset.overlayZoom)||1;
