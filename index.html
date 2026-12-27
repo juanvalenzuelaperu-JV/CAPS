@@ -168,6 +168,14 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-frame-label{position:absolute;top:6px;left:6px;z-index:4;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px;line-height:1.2;pointer-events:none;white-space:nowrap}
 .overlay-region-selection{position:absolute;z-index:5;box-sizing:border-box;border:2px solid #ffc857;background:rgba(255,200,87,.16);pointer-events:none;display:none}
 .overlay-region-selection.visible{display:block}
+.overlay-detail-view{position:absolute;inset:0;z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px 42px;background:#E1E5E9;box-sizing:border-box}
+.overlay-detail-view[hidden]{display:none}
+.overlay-detail-pane{position:relative;overflow:hidden;min-width:0;min-height:0;background:#101820;border:1px solid #9aa8b6;border-radius:5px}
+.overlay-detail-pane img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.overlay-detail-label{position:absolute;z-index:2;top:6px;left:6px;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px}
+.overlay-detail-close{position:absolute;right:10px;bottom:8px;z-index:3;padding:7px 11px;border:1px solid #7c8997;border-radius:5px;background:#fff;color:#243447;font-size:9px;font-weight:800;cursor:pointer}
+.overlay-stage.is-detail-view .overlay-layer-frame{display:none}
+
 .overlay-stage.is-region-selecting .overlay-layer-frame{cursor:crosshair}
 .overlay-region-clear{padding:7px 10px;font-size:9px}
 .overlay-layer-frame.is-movable{pointer-events:auto;cursor:grab;border:1px dashed rgba(42,67,91,.72);touch-action:none}
@@ -382,6 +390,11 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             <div id="overlayStage" class="overlay-stage mode-overlay">
               <div id="overlayModelFrame" class="overlay-layer-frame overlay-model-frame"><img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS"><span class="overlay-frame-label">MODELO CAPS</span><div id="overlayModelRegion" class="overlay-region-selection" aria-hidden="true"></div></div>
               <div id="overlayStudentFrame" class="overlay-layer-frame overlay-student-frame"><img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno"><span class="overlay-frame-label">ALUMNO</span><div id="overlayStudentRegion" class="overlay-region-selection" aria-hidden="true"></div></div>
+              <div id="overlayDetailView" class="overlay-detail-view" hidden>
+                <div class="overlay-detail-pane"><span class="overlay-detail-label">MODELO CAPS</span><img id="overlayModelDetailImage" alt="Región ampliada del modelo CAPS"></div>
+                <div class="overlay-detail-pane"><span class="overlay-detail-label">ALUMNO</span><img id="overlayStudentDetailImage" alt="Región ampliada del alumno"></div>
+                <button id="overlayDetailClose" class="overlay-detail-close" type="button">VOLVER A VISTA GENERAL</button>
+              </div>
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
@@ -1442,7 +1455,29 @@ const overlayModelFrame=document.getElementById("overlayModelFrame");
 const overlayStudentFrame=document.getElementById("overlayStudentFrame");
 const overlayModelRegion=document.getElementById("overlayModelRegion");
 const overlayStudentRegion=document.getElementById("overlayStudentRegion");
-const overlayClearRegionButton=document.getElementById("overlayClearRegion");
+const overlayDetailView=document.getElementById("overlayDetailView");
+const overlayModelDetailImage=document.getElementById("overlayModelDetailImage");
+const overlayStudentDetailImage=document.getElementById("overlayStudentDetailImage");
+const overlayDetailClose=document.getElementById("overlayDetailClose");
+function overlayShowDetail(){
+ if(!overlayRegion||overlayRegion.width<.005||overlayRegion.height<.005)return;
+ [[overlayModelImage,overlayModelDetailImage],[overlayStudentImage,overlayStudentDetailImage]].forEach(([source,target])=>{
+  if(!source.naturalWidth||!source.naturalHeight)return;
+  const pane=target.parentElement, pw=pane.clientWidth,ph=pane.clientHeight;
+  const scale=Math.max(pw/(source.naturalWidth*overlayRegion.width),ph/(source.naturalHeight*overlayRegion.height));
+  const w=source.naturalWidth*scale,h=source.naturalHeight*scale;
+  target.src=source.currentSrc||source.src;
+  target.style.width=w+"px";target.style.height=h+"px";
+  target.style.left=(-overlayRegion.left*w)+"px";target.style.top=(-overlayRegion.top*h)+"px";
+ });
+ overlayDetailView.hidden=false;overlayStage.classList.add("is-detail-view");
+}
+function overlayHideDetail(){
+ overlayDetailView.hidden=true;overlayStage.classList.remove("is-detail-view");
+ overlayModelDetailImage.removeAttribute("src");overlayStudentDetailImage.removeAttribute("src");
+}
+overlayDetailClose.addEventListener("click",overlayHideDetail);
+window.addEventListener("resize",()=>{if(!overlayDetailView.hidden)overlayShowDetail();});
 function overlayRenderRegion(){
  [overlayModelRegion,overlayStudentRegion].forEach(el=>{
   if(!overlayRegion){el.classList.remove("visible");el.style.cssText="";return;}
@@ -1452,7 +1487,7 @@ function overlayRenderRegion(){
  });
  overlayClearRegionButton.disabled=!overlayRegion;
 }
-function overlayClearRegion(){overlayRegion=null;overlayRegionDrag=null;overlayRenderRegion();}
+function overlayClearRegion(){overlayHideDetail();overlayRegion=null;overlayRegionDrag=null;overlayRenderRegion();}
 function overlayRegionPoint(frame,event){
  const r=frame.getBoundingClientRect();
  return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};
@@ -1518,7 +1553,13 @@ function overlayMoveActiveLayer(event){
  if(overlayDrag.layer==="model")overlayApplyModelTransform();else overlayApplyStudentTransform();
 }
 overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
-["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>{overlayDrag=null;overlayRegionDrag=null;}));
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>{
+ if(overlayRegionDrag){
+  overlayRegionDrag=null;
+  if(overlayRegion&&overlayRegion.width>=.005&&overlayRegion.height>=.005)overlayShowDetail();
+ }
+ overlayDrag=null;
+}));
 overlayClearRegionButton.addEventListener("click",overlayClearRegion);
 
 document.getElementById("overlayBalanceScale").addEventListener("input",event=>{
