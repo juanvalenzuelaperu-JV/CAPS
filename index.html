@@ -1302,7 +1302,6 @@ async function overlayRender(){
   // Se conservan las dimensiones nativas de cada archivo: no se exige una resolución fija ni se deforma la imagen.
   overlayStage.style.aspectRatio=overlayModelImage.naturalWidth+" / "+overlayModelImage.naturalHeight;
   overlayResetStudentTransform();
-  document.getElementById("overlayDiffCanvas").hidden=true;
   overlayModelScale=1;overlayStudentScale=1;overlayViewZoom=1;
   document.getElementById("overlayModelScale").value="100";
   document.getElementById("overlayModelScaleValue").textContent="100%";
