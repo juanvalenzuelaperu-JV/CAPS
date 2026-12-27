@@ -180,6 +180,37 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-empty{padding:22px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:12px;text-align:center}
 @media(max-width:700px){.overlay-controls{grid-template-columns:1fr}.overlay-audio{grid-template-columns:1fr}.overlay-stage-wrap{padding:6px}}
 
+/* Compact overlay workspace */
+.overlay-tools-compact{display:grid;gap:7px;margin-bottom:8px}
+.overlay-tools-compact .overlay-toolbar{gap:5px;margin:0;align-items:center}
+.overlay-tools-compact .overlay-toolbar .btn,.overlay-layer-controls .btn{padding:6px 9px;font-size:9px;letter-spacing:.45px}
+.overlay-tool-divider{height:20px;border-left:1px solid var(--line);margin:0 3px}
+.overlay-tools-compact .overlay-opacity{min-width:135px;gap:6px;font-size:9px}
+.overlay-tools-compact .overlay-opacity input{min-width:55px}
+.overlay-layer-controls{gap:8px;padding:7px 9px;margin:0;font-size:10px}
+.overlay-layer-controls label{gap:5px;white-space:nowrap}
+.overlay-layer-controls input[type=checkbox]{width:13px;height:13px}
+.overlay-layer-controls input[type=range]{width:82px}
+.overlay-drag-hint{font-size:9px;color:var(--muted)}
+.overlay-scale-control{margin-left:auto}
+.overlay-action-compact{margin:0 0 8px}
+.overlay-action-compact .btn{padding:6px 11px;font-size:9px}
+.overlay-audio-compact{gap:8px;margin-top:9px}
+.overlay-audio-compact>div{display:flex;align-items:center;gap:9px;padding:7px 10px}
+.overlay-audio-compact strong{margin:0;font-size:9px;flex:1}
+.overlay-audio-compact audio{display:none}
+.overlay-play-button{width:30px;height:30px;border:1px solid rgba(217,182,107,.55);border-radius:50%;background:rgba(217,182,107,.13);color:var(--gold);font-size:13px;cursor:pointer;flex:none}
+.overlay-play-button:hover{background:rgba(217,182,107,.28)}
+@media(max-width:700px){
+ .overlay-tools-compact .overlay-toolbar{gap:4px}
+ .overlay-tools-compact .overlay-toolbar .btn{padding:6px 7px;font-size:8px}
+ .overlay-layer-controls{gap:7px}
+ .overlay-drag-hint{display:none}
+ .overlay-scale-control{margin-left:0}
+ .overlay-audio-compact{grid-template-columns:1fr 1fr}
+ .overlay-audio-compact>div{padding:7px}
+ .overlay-audio-compact strong{font-size:8px}
+}
 /* Overlay alignment, visual difference and evaluation */
 .overlay-layer-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(4,13,24,.28);font-size:11px;color:var(--muted);margin:12px 0}
 .overlay-layer-controls label{display:flex;align-items:center;gap:7px}
@@ -304,27 +335,30 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
         </div>
         <div id="overlayStatus" class="overlay-status" role="status" aria-live="polite">Elige un fonema que tenga al menos un modelo oficial y una muestra de alumno.</div>
         <div id="overlayWorkspace" hidden>
-          <div class="overlay-toolbar" role="group" aria-label="Vistas de superposición">
-            <button class="btn btn-quiet active" type="button" data-overlay-mode="overlay">SUPERPOSICIÓN</button>
-            <button class="btn btn-quiet" type="button" data-overlay-mode="model">SOLO MODELO</button>
-            <button class="btn btn-quiet" type="button" data-overlay-mode="student">SOLO ALUMNO</button>
-            <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
-            <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
-            <button class="btn btn-quiet" type="button" data-overlay-zoom="1.5">1.5×</button>
-            <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
-            <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
-          </div>
-          <div class="overlay-layer-controls">
-            <label><input id="overlayStudentVisible" type="checkbox" checked> Mostrar capa del alumno</label>
-            <span>Arrastra la imagen del alumno para encuadrarla libremente.</span>
-            <label>Escala <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
-            <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER ENCUADRE</button>
-          </div>
-          <div class="overlay-action">
-            <button class="btn btn-quiet" id="overlayAnalyzeButton" type="button">ANALIZAR</button>
-            <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
-          </div>
           <div class="overlay-stage-wrap">
+            <div class="overlay-tools-compact">
+              <div class="overlay-toolbar" role="group" aria-label="Herramientas de comparación">
+                <button class="btn btn-quiet active" type="button" data-overlay-mode="overlay">SUPERPOSICIÓN</button>
+                <button class="btn btn-quiet" type="button" data-overlay-mode="model">SOLO MODELO</button>
+                <button class="btn btn-quiet" type="button" data-overlay-mode="student">SOLO ALUMNO</button>
+                <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
+                <span class="overlay-tool-divider"></span>
+                <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
+                <button class="btn btn-quiet" type="button" data-overlay-zoom="1.5">1.5×</button>
+                <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
+                <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
+              </div>
+              <div class="overlay-layer-controls">
+                <label><input id="overlayStudentVisible" type="checkbox" checked> Capa alumno</label>
+                <span class="overlay-drag-hint">Arrastra la imagen para encuadrar</span>
+                <label class="overlay-scale-control">Escala <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
+                <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER</button>
+              </div>
+            </div>
+            <div class="overlay-action overlay-action-compact">
+              <button class="btn btn-quiet" id="overlayAnalyzeButton" type="button">ANALIZAR</button>
+              <button class="btn btn-gold" id="overlayEvaluateButton" type="button">EVALUAR</button>
+            </div>
             <div id="overlayStage" class="overlay-stage mode-overlay">
               <img id="overlayModelImage" class="overlay-model" crossorigin="anonymous" alt="Espectrograma original del modelo CAPS">
               <img id="overlayStudentImage" class="overlay-student" crossorigin="anonymous" alt="Espectrograma original de la muestra del alumno">
@@ -332,17 +366,9 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
             </div>
             <div class="overlay-toolbar"><span class="tag" id="overlayModelTag">MODELO</span><span class="tag" id="overlayStudentTag">ALUMNO</span><span class="tag" id="overlayScaleTag">IMÁGENES ORIGINALES</span></div>
           </div>
-          <div class="overlay-audio">
-            <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" controls preload="none"></audio><button class="btn btn-quiet" id="overlayPlayModelSegment" type="button" style="margin-top:8px">REPRODUCIR SEGMENTO</button></div>
-            <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" controls preload="none"></audio><button class="btn btn-quiet" id="overlayPlayStudentSegment" type="button" style="margin-top:8px">REPRODUCIR SEGMENTO</button></div>
-          </div>
-          <div class="overlay-field" style="margin-top:12px">
-            <label>Segmento de escucha</label>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <label>Inicio <input id="overlaySegmentStart" type="range" min="0" max="1120" step="10" value="0" style="width:100%"></label>
-              <label>Fin <input id="overlaySegmentEnd" type="range" min="80" max="1200" step="10" value="1200" style="width:100%"></label>
-            </div>
-            <div id="overlaySegmentLabel" style="font-size:11px;color:var(--gold);margin-top:6px">0–1200 ms</div>
+          <div class="overlay-audio overlay-audio-compact">
+            <div><strong>AUDIO MODELO CAPS</strong><audio id="overlayModelAudio" preload="none"></audio><button class="overlay-play-button" id="overlayModelPlayButton" type="button" aria-label="Reproducir audio modelo CAPS" title="Reproducir">▶</button></div>
+            <div><strong>AUDIO ALUMNO</strong><audio id="overlayStudentAudio" preload="none"></audio><button class="overlay-play-button" id="overlayStudentPlayButton" type="button" aria-label="Reproducir audio del alumno" title="Reproducir">▶</button></div>
           </div>
         </div>
       </section>
@@ -1224,30 +1250,16 @@ function overlayCompatibility(model,sample){
  if(!modelDuration||!sampleDuration||modelDuration>1200||sampleDuration>1200)return {ok:false,legacy:false,text:"No se puede superponer todavía: falta la duración verificada de una muestra o supera el límite de captura de 1.2 segundos."};
  return {ok:true,legacy:false,text:"Eje temporal común: 1.2 segundos. Modelo: "+modelDuration+" ms; alumno: "+sampleDuration+" ms. Las imágenes conservan la misma escala absoluta; el espacio restante queda vacío y ninguna muestra se estira."};
 }
-const overlaySegmentStart=document.getElementById("overlaySegmentStart");
-const overlaySegmentEnd=document.getElementById("overlaySegmentEnd");
-const overlaySegmentLabel=document.getElementById("overlaySegmentLabel");
-function overlayUpdateSegmentLabel(){overlaySegmentLabel.textContent=Number(overlaySegmentStart.value)+"–"+Number(overlaySegmentEnd.value)+" ms · eje temporal común de 1.2 s";}
-function overlayPlaySegment(audio){
+function overlayPlayFullAudio(audio,button){
  if(!audio.src)return;
- const duration=Number.isFinite(audio.duration)?audio.duration:1.2;
- const start=Math.min(Number(overlaySegmentStart.value)/1000,duration);
- const end=Math.min(Number(overlaySegmentEnd.value)/1000,duration);
- if(end<=start){overlaySetStatus("El audio de esta muestra termina antes del intervalo de escucha seleccionado.");return;}
- audio.pause();audio.currentTime=start;
- const stop=()=>{if(audio.currentTime>=end){audio.pause();audio.removeEventListener("timeupdate",stop);}};
- audio.addEventListener("timeupdate",stop);audio.play().catch(()=>overlaySetStatus("El navegador no permitió reproducir el audio. Pulsa el control de reproducción directamente.",true));
+ if(audio.paused){
+  document.querySelectorAll(".overlay-play-button").forEach(b=>{if(b!==button)b.textContent="▶";});
+  audio.play().then(()=>{button.textContent="Ⅱ";}).catch(()=>overlaySetStatus("El navegador no permitió reproducir el audio. Pulsa nuevamente el botón.",true));
+ }else{audio.pause();button.textContent="▶";}
+ audio.onended=()=>{button.textContent="▶";};
 }
-overlaySegmentStart.addEventListener("input",()=>{
- if(Number(overlaySegmentStart.value)>Number(overlaySegmentEnd.value)-80)overlaySegmentEnd.value=String(Number(overlaySegmentStart.value)+80);
- overlayUpdateSegmentLabel();
-});
-overlaySegmentEnd.addEventListener("input",()=>{
- if(Number(overlaySegmentEnd.value)<Number(overlaySegmentStart.value)+80)overlaySegmentStart.value=String(Number(overlaySegmentEnd.value)-80);
- overlayUpdateSegmentLabel();
-});
-document.getElementById("overlayPlayModelSegment").addEventListener("click",()=>overlayPlaySegment(overlayModelAudio));
-document.getElementById("overlayPlayStudentSegment").addEventListener("click",()=>overlayPlaySegment(overlayStudentAudio));
+document.getElementById("overlayModelPlayButton").addEventListener("click",()=>overlayPlayFullAudio(overlayModelAudio,document.getElementById("overlayModelPlayButton")));
+document.getElementById("overlayStudentPlayButton").addEventListener("click",()=>overlayPlayFullAudio(overlayStudentAudio,document.getElementById("overlayStudentPlayButton")));
 function overlaySetMode(mode){
  overlayMode=mode;overlayStage.className="overlay-stage mode-"+mode;
  document.querySelectorAll("[data-overlay-mode]").forEach(b=>b.classList.toggle("active",b.dataset.overlayMode===mode));
@@ -1301,9 +1313,6 @@ async function overlayRender(){
   overlaySetStatus(compatibility.text+" Se muestran las imágenes originales almacenadas, sin alterarlas.");
   overlayModelAudio.src=model.processed_audio_url||model.audio_url||"";
   overlayStudentAudio.src=sample.processed_audio_url||sample.audio_url||"";
-  const segmentDuration=1200;
-  overlaySegmentStart.max=String(Math.max(0,segmentDuration-80));overlaySegmentEnd.max=String(segmentDuration);
-  overlaySegmentStart.value="0";overlaySegmentEnd.value=String(segmentDuration);overlayUpdateSegmentLabel();
   const opacity=Number(document.getElementById("overlayOpacity").value)/100;
   overlayStudentImage.style.opacity=String(opacity);
   document.getElementById("overlayModelTag").textContent="CAPS · IMAGEN ORIGINAL";
