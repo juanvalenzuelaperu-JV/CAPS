@@ -162,13 +162,15 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-stage-wrap{background:#E1E5E9;border:1px solid #cbd5df;border-radius:10px;padding:12px;margin-top:14px}
 .overlay-stage{position:relative;width:100%;aspect-ratio:1200/512;min-height:180px;max-height:420px;overflow:hidden;background:#E1E5E9;border:1px solid #c5ced8;border-radius:6px;isolation:isolate}
 .overlay-layer-frame{position:absolute;left:50%;top:50%;transform-origin:center center;box-sizing:border-box;pointer-events:none;transition:transform .12s ease}
+.overlay-model-frame{left:25%}
+.overlay-student-frame{left:75%}
 .overlay-layer-frame img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .overlay-frame-label{position:absolute;top:6px;left:6px;z-index:4;padding:4px 7px;border-radius:3px;background:rgba(12,25,39,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.7px;line-height:1.2;pointer-events:none;white-space:nowrap}
 .overlay-layer-frame.is-movable{pointer-events:auto;cursor:grab;border:1px dashed rgba(42,67,91,.72);touch-action:none}
 .overlay-layer-frame.is-movable:active{cursor:grabbing}
 .overlay-model-frame{z-index:1}
 .overlay-student-frame{z-index:2}
-.overlay-stage .overlay-student{opacity:.5}
+.overlay-stage .overlay-student{opacity:1}
 .overlay-stage.mode-model .overlay-student-frame{display:none}
 .overlay-stage.mode-student .overlay-model-frame{display:none}
 .overlay-stage.mode-difference .overlay-student{opacity:1;mix-blend-mode:difference}
@@ -177,6 +179,9 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-toolbar .btn.active{background:var(--gold);color:#101827;border-color:var(--gold)}
 .overlay-opacity{display:flex;align-items:center;gap:12px;flex:1;min-width:220px;color:var(--muted);font-size:11px}
 .overlay-opacity input{width:100%;accent-color:var(--gold)}
+.overlay-balance-control{min-width:230px;gap:8px}
+.overlay-balance-control input{flex:1;min-width:90px}
+.overlay-balance-control output{font-size:9px;font-weight:800;min-width:82px;text-align:right;color:var(--gold)}
 .overlay-status{padding:12px 14px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:11px;line-height:1.6;margin:12px 0}
 .overlay-audio{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .overlay-audio>div{padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(4,13,24,.25)}
@@ -359,19 +364,18 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
           <div class="overlay-stage-wrap">
             <div class="overlay-tools-compact">
               <div class="overlay-toolbar" role="group" aria-label="Herramientas de comparación">
-                <button class="btn btn-quiet active" type="button" data-overlay-mode="overlay">SUPERPOSICIÓN</button>
+                
                 <button class="btn btn-quiet" type="button" data-overlay-mode="model">SOLO MODELO</button>
                 <button class="btn btn-quiet" type="button" data-overlay-mode="student">SOLO ALUMNO</button>
                 <button class="btn btn-quiet" type="button" data-overlay-mode="difference">DIFERENCIAS</button>
                 <span class="overlay-tool-divider"></span>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="1">1×</button>
                 <button class="btn btn-quiet" type="button" data-overlay-zoom="2">2×</button>
-                <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="50"><span>ALUMNO</span></label>
+                <label class="overlay-opacity"><span>CAPS</span><input id="overlayOpacity" type="range" min="0" max="100" value="100"><span>ALUMNO</span></label>
               </div>
               <div class="overlay-layer-controls">
                 
-                <label class="overlay-scale-control">Escala CAPS <input id="overlayModelScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayModelScaleValue">100%</span></label>
-                <label class="overlay-scale-control">Escala alumno <input id="overlayStudentScale" type="range" min="50" max="200" value="100" step="5"><span id="overlayStudentScaleValue">100%</span></label>
+                <label class="overlay-scale-control overlay-balance-control"><span>CAPS</span><input id="overlayBalanceScale" type="range" min="50" max="150" value="100" step="5"><span>ALUMNO</span><output id="overlayBalanceValue">EQUILIBRADO</output></label>
                 <button class="btn btn-quiet" id="overlayResetPosition" type="button">RESTABLECER</button>
               </div>
             </div>
@@ -1418,10 +1422,8 @@ async function overlayRender(){
   overlayResetStudentTransform();
   overlayModelOffset={x:0,y:0};
   overlayModelScale=1;overlayStudentScale=1;overlayViewZoom=1;
-  document.getElementById("overlayModelScale").value="100";
-  document.getElementById("overlayModelScaleValue").textContent="100%";
-  document.getElementById("overlayStudentScale").value="100";
-  document.getElementById("overlayStudentScaleValue").textContent="100%";
+  document.getElementById("overlayBalanceScale").value="100";
+  document.getElementById("overlayBalanceValue").textContent="EQUILIBRADO";
   overlayApplyModelTransform();overlayApplyStudentTransform();overlaySetMovableLayer();
   overlayWorkspace.hidden=false;overlaySetMode(overlayMode);
   overlaySetStatus(compatibility.text+" Filtro máximo: solo sobreviven montañas extraordinariamente intensas, amplias y compactas; los trazos secundarios quedan transparentes. PNG temporal; originales intactos en Supabase.");
@@ -1445,7 +1447,8 @@ function overlaySizeLayerFrames(){
  const stageRect=overlayStage.getBoundingClientRect(),stageWidth=stageRect.width,stageHeight=stageRect.height;
  [[overlayModelFrame,overlayModelImage],[overlayStudentFrame,overlayStudentImage]].forEach(([frame,img])=>{
   if(!img.naturalWidth||!img.naturalHeight)return;
-  const fit=Math.min(stageWidth/img.naturalWidth,stageHeight/img.naturalHeight);
+  const paneWidth=stageWidth/2-12;
+  const fit=Math.min(paneWidth/img.naturalWidth,stageHeight/img.naturalHeight);
   frame.style.width=(img.naturalWidth*fit)+"px";
   frame.style.height=(img.naturalHeight*fit)+"px";
  });
@@ -1488,22 +1491,17 @@ function overlayMoveActiveLayer(event){
 }
 overlayStage.addEventListener("pointermove",overlayMoveActiveLayer);
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>overlayStage.addEventListener(type,()=>overlayDrag=null));
-document.getElementById("overlayModelScale").addEventListener("input",event=>{
- overlayModelScale=Number(event.target.value)/100;
- document.getElementById("overlayModelScaleValue").textContent=event.target.value+"%";
- overlayApplyModelTransform();
-});
-document.getElementById("overlayStudentScale").addEventListener("input",event=>{
- overlayStudentScale=Number(event.target.value)/100;
- document.getElementById("overlayStudentScaleValue").textContent=event.target.value+"%";
- overlayApplyStudentTransform();
+document.getElementById("overlayBalanceScale").addEventListener("input",event=>{
+ const balance=Number(event.target.value);
+ overlayModelScale=balance/100;
+ overlayStudentScale=(200-balance)/100;
+ document.getElementById("overlayBalanceValue").textContent=balance===100?"EQUILIBRADO":balance>100?"CAPS "+Math.round(balance)+"%":"ALUMNO "+Math.round(200-balance)+"%";
+ overlayApplyModelTransform();overlayApplyStudentTransform();
 });
 document.getElementById("overlayResetPosition").addEventListener("click",()=>{
  overlayModelScale=1;overlayStudentScale=1;overlayModelOffset={x:0,y:0};overlayStudentOffset={x:0,y:0};
- document.getElementById("overlayModelScale").value="100";
- document.getElementById("overlayModelScaleValue").textContent="100%";
- document.getElementById("overlayStudentScale").value="100";
- document.getElementById("overlayStudentScaleValue").textContent="100%";
+ document.getElementById("overlayBalanceScale").value="100";
+  document.getElementById("overlayBalanceValue").textContent="EQUILIBRADO";
  overlayApplyModelTransform();overlayApplyStudentTransform();
 });
 function overlayFFT(real,imag){
