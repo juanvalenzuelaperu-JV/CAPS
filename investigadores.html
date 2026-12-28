@@ -29,7 +29,8 @@ body.embedded #loginPanel .field.full{grid-column:1}
 @media(max-width:620px){body.embedded .card{padding:16px 13px 13px}}
 </style>
 </head>
-<body class="embedded">
+<body>
+<script>if(new URLSearchParams(location.search).get("embed")==="1")document.body.classList.add("embedded");</script>
 <header><div class="wrap head"><div class="brand"><div class="mark">CAPS</div><div><b>CAPS</b><small>Center for Applied Phonetics and Voice Spectrum Reading</small></div></div><a class="back" href="https://juanvalenzuelaperu-jv.github.io/CAPS/">Página principal ↗</a></div></header>
 <main class="wrap">
 <section class="hero"><div class="eyebrow">CAPS · RESEARCH COMMUNITY</div><h1>Portal de Investigadores</h1><p>Solicita tu incorporación a CAPS o ingresa con las credenciales que activaste mediante tu correo electrónico.</p></section>
@@ -159,7 +160,7 @@ async function init(){
  if(ownerToken)loadApplications();
  const params=new URLSearchParams(location.hash.slice(1));const flow=params.get("type");
  const {data:{session}}=await supabase.auth.getSession();
- if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";return;}
+ if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";notifyEmbedHeight();return;}
  if(session){$("signedInPanel").hidden=false;}
 }
 init();
