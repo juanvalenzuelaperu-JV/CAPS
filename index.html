@@ -277,8 +277,8 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 @media(max-width:620px){.overlay-score{grid-template-columns:1fr}.overlay-metric{grid-template-columns:115px 1fr 40px}.overlay-report-card{padding:15px}}
 
 
-/* Researcher applications accordion */
-.researcher-entry{width:min(1120px,92%);margin:18px auto 0}.researcher-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border:1px solid rgba(217,182,107,.42);border-radius:8px;background:rgba(217,182,107,.08);color:var(--gold);font-weight:800;letter-spacing:1px;font-size:11px;cursor:pointer}.researcher-toggle span:last-child{font-size:18px}.researcher-panel{display:none;margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0d1b2b}.researcher-panel.open{display:block}.researcher-frame{display:block;width:100%;height:1650px;border:0;background:var(--navy)}@media(max-width:680px){.researcher-frame{height:1900px}}
+/* CAPS portals: Investigadores y Administrativo */
+.portal-entry{width:min(1120px,92%);margin:24px auto 0}.portal-heading{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:2px;margin:0 0 10px}.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.portal-card{min-height:88px;display:flex;align-items:center;gap:14px;padding:17px 19px;border:1px solid rgba(217,182,107,.36);border-radius:9px;background:linear-gradient(135deg,rgba(217,182,107,.10),rgba(17,34,57,.72));color:var(--white);text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}.portal-card:hover{border-color:var(--gold);background:rgba(217,182,107,.14);transform:translateY(-1px)}.portal-card-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(217,182,107,.5);border-radius:10px;color:var(--gold);font-size:20px}.portal-card-copy strong{display:block;color:var(--gold);font-size:13px;letter-spacing:.8px}.portal-card-copy small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.4}.researcher-panel{display:none;margin-top:12px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0d1b2b}.researcher-panel.open{display:block}.researcher-frame{display:block;width:100%;height:1650px;border:0;background:var(--navy)}@media(max-width:680px){.portal-grid{grid-template-columns:1fr}.researcher-frame{height:1900px}}
 </style>
 </head>
 <body>
@@ -289,7 +289,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
   </a>
   <div class="nav-status"><span class="dot"></span> PRIVATE RESEARCH ARCHIVE</div>
 </nav></div></header>
-<section class="researcher-entry" aria-label="Solicitudes de investigadores"><button class="researcher-toggle" id="researcherToggle" type="button" aria-expanded="false" aria-controls="researcherPanel"><span>INVESTIGADORES · SOLICITUDES</span><span id="researcherToggleIcon">＋</span></button><div class="researcher-panel" id="researcherPanel" hidden><iframe class="researcher-frame" src="investigadores.html" title="Formulario y gestión de solicitudes de investigadores" loading="lazy"></iframe></div></section>
+<section class="portal-entry" aria-label="Portales de CAPS"><div class="portal-heading">ACCESOS PRINCIPALES</div><div class="portal-grid"><button class="portal-card" id="researcherToggle" type="button" aria-expanded="false" aria-controls="researcherPanel"><span class="portal-card-icon" aria-hidden="true">♙</span><span class="portal-card-copy"><strong>PORTAL DE INVESTIGADORES</strong><small>Registro, solicitudes e ingreso de investigadores.</small></span><span id="researcherToggleIcon" aria-hidden="true">＋</span></button><a class="portal-card" href="#adminPortal"><span class="portal-card-icon" aria-hidden="true">⌑</span><span class="portal-card-copy"><strong>PORTAL ADMINISTRATIVO</strong><small>Acceso administrativo al archivo y las herramientas internas de CAPS.</small></span><span aria-hidden="true">→</span></a></div><div class="researcher-panel" id="researcherPanel" hidden><iframe class="researcher-frame" src="investigadores.html" title="Portal de Investigadores CAPS" loading="lazy"></iframe></div></section>
 
 <section class="hero" id="top"><div class="wrap">
   <div class="eyebrow">Center for Applied Phonetics</div>
@@ -298,9 +298,9 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
   <div class="hero-note">Student research samples continue to arrive through the authorized school connection. Official British English IPA models are recorded and stored separately inside CAPS.</div>
 </div></section>
 
-<main class="wrap">
+<main class="wrap" id="adminPortal">
   <div class="section-top">
-    <div><div class="eyebrow">Restricted collection</div><h2>Research Vault</h2><p>Listen to the selected voice segment and inspect its matching spectrogram.</p></div>
+    <div><div class="eyebrow">PORTAL ADMINISTRATIVO</div><h2>Research Vault</h2><p>Acceso administrativo al archivo de investigación, muestras y herramientas internas de CAPS.</p></div>
   </div>
 
   <section class="lock-shell" aria-label="Private research repository">
