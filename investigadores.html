@@ -52,6 +52,7 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <form id="applicationForm">
 <div class="grid">
 <div class="field full"><label for="full_name">Nombre completo</label><input id="full_name" name="full_name" autocomplete="name" required maxlength="180"></div>
+<div class="field"><label for="birth_date">Fecha de nacimiento</label><input id="birth_date" type="date" required></div>
 <div class="field"><label for="nationality">Nacionalidad</label><input id="nationality" required maxlength="100"></div>
 <div class="field"><label for="national_id">Número de identificación nacional</label><input id="national_id" required maxlength="40"></div>
 <div class="field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" required maxlength="180"></div>
@@ -107,7 +108,8 @@ $("applicationForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("submitApplication");b.disabled=true;notice("applicationNotice","Enviando tu solicitud a CAPS…");
  try{
   const certificates=[...$("certChoices").querySelectorAll("input:checked")].map(x=>x.value);const other=$("otherCertificate").value.trim();if(other)certificates.push("Otro: "+other);
-  const data={full_name:$("full_name").value.trim(),nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),education_level:$("education_level").value,mother_tongue:$("mother_tongue").value,other_languages:languageData(),certificates};
+  const birthDate=$("birth_date").value;const today=new Date();today.setHours(0,0,0,0);if(!birthDate||new Date(birthDate+"T00:00:00")>today)throw new Error("Ingresa una fecha de nacimiento válida.");
+  const data={full_name:$("full_name").value.trim(),birth_date:birthDate,nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),education_level:$("education_level").value,mother_tongue:$("mother_tongue").value,other_languages:languageData(),certificates};
   await api("submit_application",data);$("applicationForm").reset();$("languages").innerHTML='<div class="language-row"><select aria-label="Idioma"><option value="">Selecciona idioma</option><option>Inglés</option><option>Francés</option><option>Portugués</option><option value="Otro">Otro</option></select><select aria-label="Nivel"><option value="">Nivel</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select><span></span></div>';$("languages").querySelector("select").addEventListener("change",e=>addOtherLanguage(e.target.closest(".language-row"),e.target));
   notice("applicationNotice","Solicitud recibida correctamente. CAPS revisará tus datos. Si es aprobada, recibirás un correo para activar tu cuenta.");
   if(ownerToken)loadApplications();
@@ -121,7 +123,7 @@ function renderApplications(items){
  items.forEach(app=>{
   const row=document.createElement("div");row.className="application";
   const info=document.createElement("div");const name=document.createElement("strong");name.textContent=app.full_name;
-  const detail=document.createElement("small");detail.textContent=app.nationality+" · ID "+app.national_id+" · "+app.email+" · "+app.phone;
+  const detail=document.createElement("small");detail.textContent=(app.birth_date?"Nacimiento: "+new Date(app.birth_date+"T00:00:00").toLocaleDateString("es-PE")+" · ":"")+app.nationality+" · ID "+app.national_id+" · "+app.email+" · "+app.phone;
   const state=document.createElement("span");state.className="pill";state.textContent=statusLabel(app.status);info.append(name,detail,state);
   row.append(info);
   if(app.status==="pending"){
