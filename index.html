@@ -278,7 +278,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 
 
 /* CAPS portals: Investigadores y Administrativo */
-.portal-entry{width:min(1120px,92%);margin:24px auto 0}.portal-heading{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:2px;margin:0 0 10px}.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.portal-card{min-height:88px;display:flex;align-items:center;gap:14px;padding:17px 19px;border:1px solid rgba(217,182,107,.36);border-radius:9px;background:linear-gradient(135deg,rgba(217,182,107,.10),rgba(17,34,57,.72));color:var(--white);text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}.portal-card:hover{border-color:var(--gold);background:rgba(217,182,107,.14);transform:translateY(-1px)}.portal-card-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(217,182,107,.5);border-radius:10px;color:var(--gold);font-size:20px}.portal-card-copy strong{display:block;color:var(--gold);font-size:13px;letter-spacing:.8px}.portal-card-copy small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.4}.portal-modal[hidden]{display:none}.portal-modal{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}.portal-modal-card{position:relative;width:min(1180px,100%);max-height:94vh;overflow:auto;border:1px solid rgba(217,182,107,.5);border-radius:12px;background:var(--navy);box-shadow:0 24px 90px rgba(0,0,0,.6)}.researcher-modal-card{height:min(900px,94vh);overflow:hidden}.researcher-frame{display:block;width:100%;height:100%;border:0;background:var(--navy)}.portal-modal-close{position:sticky;top:8px;float:right;z-index:10;margin:8px 8px -42px 0;width:34px;height:34px;border:1px solid var(--line);border-radius:7px;background:#142a42;color:var(--white);font-size:23px;line-height:1;cursor:pointer}.admin-modal-card{padding-top:38px}.admin-modal-card>main{margin-top:0;padding-top:8px}.admin-modal-card .portal-modal-close{position:absolute;right:8px;top:8px}.portal-entry{margin-top:clamp(80px,18vh,180px)}body.modal-open{overflow:hidden}@media(max-width:680px){.portal-entry{margin-top:clamp(55px,12vh,110px)}.portal-grid{grid-template-columns:1fr}.portal-card{min-height:78px;padding:14px}.portal-modal{padding:7px}.portal-modal-card{max-height:98vh}.researcher-modal-card{height:96vh}.admin-modal-card{padding-top:38px}}
+.portal-entry{width:min(1120px,92%);margin:24px auto 0}.portal-heading{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:2px;margin:0 0 10px}.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.portal-card{min-height:88px;display:flex;align-items:center;gap:14px;padding:17px 19px;border:1px solid rgba(217,182,107,.36);border-radius:9px;background:linear-gradient(135deg,rgba(217,182,107,.10),rgba(17,34,57,.72));color:var(--white);text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}.portal-card:hover{border-color:var(--gold);background:rgba(217,182,107,.14);transform:translateY(-1px)}.portal-card-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(217,182,107,.5);border-radius:10px;color:var(--gold);font-size:20px}.portal-card-copy strong{display:block;color:var(--gold);font-size:13px;letter-spacing:.8px}.portal-card-copy small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.4}.portal-modal[hidden]{display:none}.portal-modal{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}.portal-modal-card{position:relative;width:min(1180px,100%);max-height:90vh;overflow:auto;border:1px solid rgba(217,182,107,.5);border-radius:12px;background:var(--navy);box-shadow:0 24px 90px rgba(0,0,0,.6)}.researcher-modal-card{width:min(500px,96vw);height:auto;max-height:90vh;overflow:auto;padding-top:0}.researcher-frame{display:block;width:100%;height:390px;border:0;background:var(--navy);transition:height .15s ease}.portal-modal-close{position:absolute;top:7px;right:7px;z-index:10;width:30px;height:30px;border:1px solid var(--line);border-radius:7px;background:#142a42;color:var(--white);font-size:21px;line-height:1;cursor:pointer}.researcher-modal-card .portal-modal-close{top:7px;right:7px}.admin-modal-card{padding-top:38px}.admin-modal-card>main{margin-top:0;padding-top:8px}.admin-modal-card .portal-modal-close{position:absolute;right:8px;top:8px}.portal-entry{margin-top:clamp(80px,18vh,180px)}body.modal-open{overflow:hidden}@media(max-width:680px){.portal-entry{margin-top:clamp(55px,12vh,110px)}.portal-grid{grid-template-columns:1fr}.portal-card{min-height:78px;padding:14px}.portal-modal{padding:7px}.portal-modal-card{max-height:94vh}.researcher-modal-card{width:min(470px,96vw);max-height:92vh}.researcher-frame{height:390px}.admin-modal-card{padding-top:38px}}
 </style>
 </head>
 <body>
@@ -299,7 +299,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 <div class="portal-modal" id="researcherModal" hidden>
   <div class="portal-modal-card researcher-modal-card" role="dialog" aria-modal="true" aria-label="Portal de Investigadores CAPS">
     <button class="portal-modal-close" id="researcherClose" type="button" aria-label="Cerrar">×</button>
-    <iframe class="researcher-frame" src="investigadores.html" title="Portal de Investigadores CAPS" loading="lazy"></iframe>
+    <iframe class="researcher-frame" src="investigadores.html?embed=1" title="Portal de Investigadores CAPS" loading="lazy"></iframe>
   </div>
 </div>
 <div class="portal-modal" id="adminModal" hidden>
@@ -1764,9 +1764,6 @@ document.getElementById("overlayRefreshButton").addEventListener("click",async()
 });
 
 
-const researcherToggle=document.getElementById("researcherToggle");
-const researcherPanel=document.getElementById("researcherPanel");
-researcherToggle.addEventListener("click",()=>{const open=researcherPanel.classList.toggle("open");researcherPanel.hidden=!open;researcherToggle.setAttribute("aria-expanded",String(open));document.getElementById("researcherToggleIcon").textContent=open?"−":"＋";});
 document.getElementById("year").textContent = new Date().getFullYear();
 (async () => {
   const rememberedToken = localStorage.getItem(DEVICE_TOKEN_KEY);
@@ -1781,6 +1778,8 @@ document.getElementById("year").textContent = new Date().getFullYear();
 })();
 
 // CAPS portal dialogs
+window.addEventListener("message",event=>{if(event.origin!==location.origin||event.data?.type!=="caps-researcher-embed-height")return;const frame=document.querySelector(".researcher-frame");if(!frame)return;const max=Math.floor(window.innerHeight*.84);frame.style.height=Math.min(Number(event.data.height)||390,max)+"px";});
+
 const researcherModal=document.getElementById("researcherModal");
 const adminModal=document.getElementById("adminModal");
 function openPortalModal(modal){modal.hidden=false;document.body.classList.add("modal-open");}
