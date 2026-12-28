@@ -276,6 +276,9 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 .overlay-report-close{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--white);border-radius:6px;padding:7px 11px;cursor:pointer}
 @media(max-width:620px){.overlay-score{grid-template-columns:1fr}.overlay-metric{grid-template-columns:115px 1fr 40px}.overlay-report-card{padding:15px}}
 
+
+/* Researcher applications accordion */
+.researcher-entry{width:min(1120px,92%);margin:18px auto 0}.researcher-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border:1px solid rgba(217,182,107,.42);border-radius:8px;background:rgba(217,182,107,.08);color:var(--gold);font-weight:800;letter-spacing:1px;font-size:11px;cursor:pointer}.researcher-toggle span:last-child{font-size:18px}.researcher-panel{display:none;margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0d1b2b}.researcher-panel.open{display:block}.researcher-frame{display:block;width:100%;height:1650px;border:0;background:var(--navy)}@media(max-width:680px){.researcher-frame{height:1900px}}
 </style>
 </head>
 <body>
@@ -286,6 +289,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
   </a>
   <div class="nav-status"><span class="dot"></span> PRIVATE RESEARCH ARCHIVE</div>
 </nav></div></header>
+<section class="researcher-entry" aria-label="Solicitudes de investigadores"><button class="researcher-toggle" id="researcherToggle" type="button" aria-expanded="false" aria-controls="researcherPanel"><span>INVESTIGADORES · SOLICITUDES</span><span id="researcherToggleIcon">＋</span></button><div class="researcher-panel" id="researcherPanel" hidden><iframe class="researcher-frame" src="investigadores.html" title="Formulario y gestión de solicitudes de investigadores" loading="lazy"></iframe></div></section>
 
 <section class="hero" id="top"><div class="wrap">
   <div class="eyebrow">Center for Applied Phonetics</div>
@@ -1749,6 +1753,10 @@ document.getElementById("overlayRefreshButton").addEventListener("click",async()
  await Promise.all([loadRecords(),loadModels()]);overlayRefreshPhonemes();
 });
 
+
+const researcherToggle=document.getElementById("researcherToggle");
+const researcherPanel=document.getElementById("researcherPanel");
+researcherToggle.addEventListener("click",()=>{const open=researcherPanel.classList.toggle("open");researcherPanel.hidden=!open;researcherToggle.setAttribute("aria-expanded",String(open));document.getElementById("researcherToggleIcon").textContent=open?"−":"＋";});
 document.getElementById("year").textContent = new Date().getFullYear();
 (async () => {
   const rememberedToken = localStorage.getItem(DEVICE_TOKEN_KEY);
