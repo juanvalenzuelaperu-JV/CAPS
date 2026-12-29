@@ -296,7 +296,7 @@ $("loginForm").addEventListener("submit",async e=>{
   if(error)throw error;
   if(!data.user.email_confirmed_at){await supabase.auth.signOut();throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
   $("loginNotice").textContent="Acceso correcto. Tu área privada se abrió en una pestaña nueva.";
-  workspaceWindow.location.replace("area-investigador.html");
+  workspaceWindow.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/area-investigador.html");
   workspaceWindow.focus();
  }catch(err){
   try{workspaceWindow.close();}catch(_){}
