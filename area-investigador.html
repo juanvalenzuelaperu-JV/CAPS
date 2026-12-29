@@ -90,7 +90,7 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <section class="card">
 <div id="workspaceAccessNotice" class="notice" role="status">Verificando tu sesión de CAPS…</div>
 <div class="researcher-workspace" id="signedInPanel" hidden>
-  <div class="workspace-head"><div><span class="eyebrow">CAPS · PRIVATE RESEARCH AREA</span><h2>Área de trabajo del investigador</h2><p id="workspaceIdentity">Sesión autenticada</p><p style="margin-top:5px;font-size:11px;color:#aeb9c7">Por seguridad, al actualizar esta página se cerrará tu sesión.</p></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="workspace-code"><small>CÓDIGO DE INVESTIGADOR</small><strong id="workspaceCode">—</strong></div><div class="workspace-code"><small>HORA INSTITUCIONAL · PERÚ</small><strong id="capsInstitutionalClock" style="font-variant-numeric:tabular-nums">Sincronizando…</strong></div></div></div>
+  <div class="workspace-head"><div><span class="eyebrow">CAPS · PRIVATE RESEARCH AREA</span><h2>Área de trabajo del investigador</h2><p id="workspaceIdentity">Sesión autenticada</p><p style="margin-top:5px;font-size:11px;color:#aeb9c7">Por seguridad, al actualizar esta página se cerrará tu sesión.</p></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="workspace-code"><small>CÓDIGO DE INVESTIGADOR</small><strong id="workspaceCode">—</strong></div><div class="workspace-code"><small>HORA INSTITUCIONAL · PERÚ</small><strong id="capsInstitutionalClock" data-caps-institutional-clock style="font-variant-numeric:tabular-nums">Sincronizando…</strong></div></div></div>
   <nav class="researcher-tabs" role="tablist" aria-label="Área de trabajo">
     <button class="researcher-tab active" type="button" data-r-tab="personal">Información personal</button>
     <button class="researcher-tab" type="button" data-r-tab="technical">Ficha técnica</button>
@@ -193,10 +193,9 @@ function capsInstitutionalNowMs(){
  return capsClockBaseMs+elapsed;
 }
 function capsRenderInstitutionalClock(){
- const node=$("capsInstitutionalClock");
- if(!node)return;
  const ms=capsInstitutionalNowMs();
- node.textContent=ms===null?"Sin sincronizar":new Date(ms).toLocaleString("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ const value=ms===null?"Sin sincronizar":new Date(ms).toLocaleString("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ document.querySelectorAll("[data-caps-institutional-clock]").forEach(node=>node.textContent=value);
 }
 async function capsStartInstitutionalClock(){
  await capsSyncInstitutionalClock();
