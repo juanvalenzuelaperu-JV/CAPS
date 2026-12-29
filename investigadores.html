@@ -282,11 +282,26 @@ async function approveApplication(app,button){if(!confirm("¿Aprobar la solicitu
 async function rejectApplication(app,button){if(!confirm("¿Rechazar la solicitud de "+app.full_name+"?"))return;button.disabled=true;try{await api("reject_application",{application_id:app.id},ownerToken);await loadApplications();notice("adminNotice","Solicitud rechazada.");}catch(err){notice("adminNotice",err.message,true);button.disabled=false;}}
 $("reloadApplications").addEventListener("click",loadApplications);
 
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton");b.disabled=true;notice("loginNotice","Validando credenciales…");try{
- const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});if(error)throw error;
- if(!data.user.email_confirmed_at){await supabase.auth.signOut();throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
- $("loginNotice").textContent="";$("signedInPanel").hidden=false;await loadResearcherWorkspace(data.user);
- }catch(err){notice("loginNotice",err.message||"No se pudo iniciar sesión.",true);}finally{b.disabled=false;}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const b=$("loginButton");
+ b.disabled=true;
+ notice("loginNotice","Abriendo tu espacio privado y validando credenciales…");
+ // Abrir sincrónicamente durante el clic para que el navegador no bloquee la nueva pestaña.
+ const workspaceWindow=window.open("about:blank","_blank");
+ if(!workspaceWindow){notice("loginNotice","El navegador bloqueó la nueva pestaña. Permite ventanas emergentes para CAPS e inténtalo nuevamente.",true);b.disabled=false;return;}
+ try{
+  workspaceWindow.document.write("<!doctype html><html lang='es'><meta charset='utf-8'><title>CAPS · Acceso</title><body style='font:16px Segoe UI,Arial;background:#091321;color:#f4f6fa;padding:32px'>Verificando tu acceso a CAPS…</body></html>");
+  const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
+  if(error)throw error;
+  if(!data.user.email_confirmed_at){await supabase.auth.signOut();throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
+  $("loginNotice").textContent="Acceso correcto. Tu área privada se abrió en una pestaña nueva.";
+  workspaceWindow.location.replace("area-investigador.html");
+  workspaceWindow.focus();
+ }catch(err){
+  try{workspaceWindow.close();}catch(_){}
+  notice("loginNotice",err.message||"No se pudo iniciar sesión.",true);
+ }finally{b.disabled=false;}
 });
 
 function openRecoveryModal(){
@@ -539,7 +554,7 @@ async function init(){
  const params=new URLSearchParams(location.hash.slice(1));const flow=params.get("type");
  const {data:{session}}=await supabase.auth.getSession();
  if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";notifyEmbedHeight();return;}
- if(session){$("signedInPanel").hidden=false;try{await loadResearcherWorkspace(session.user);}catch(err){notice("loginNotice",err.message||"No se pudo cargar el área de trabajo.",true);}}
+ if(session){notice("loginNotice","Tu sesión de CAPS está activa. El área de trabajo se abre en una pestaña independiente al ingresar.");}
 }
 init();
 </script>
