@@ -439,9 +439,11 @@ $("loginForm").addEventListener("submit",async e=>{
   const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
   if(error)throw error;
   if(!data.user.email_confirmed_at){capsClosing=true;capsStopIdleGuard();await supabase.auth.signOut({scope:"local"});throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
+  // Se marca esta autenticación, pero el guardián de sesión se activa en area-investigador.html.
+  // Activarlo aquí instala beforeunload y puede bloquear precisamente esta navegación.
   localStorage.setItem(CAPS_SESSION_START_KEY,localStorage.getItem(CAPS_FORCE_LOGOUT_KEY)||"");
-  capsWriteActivity(true);capsStartIdleGuard(data.session);
-  $("loginNotice").textContent="Acceso correcto. Cargando tu espacio privado…";
+  localStorage.removeItem(CAPS_ACTIVITY_KEY);
+  $("loginNotice").textContent="Acceso correcto. Abriendo tu espacio privado…";
   // Navegación superior en la pestaña actual, incluso si el formulario está dentro del modal/iframe.
   window.top.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/area-investigador.html");
  }catch(err){
