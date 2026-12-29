@@ -90,7 +90,7 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <section class="card">
 <div id="workspaceAccessNotice" class="notice" role="status">Verificando tu sesión de CAPS…</div>
 <div class="researcher-workspace" id="signedInPanel" hidden>
-  <div class="workspace-head"><div><span class="eyebrow">CAPS · PRIVATE RESEARCH AREA</span><h2>Área de trabajo del investigador</h2><p id="workspaceIdentity">Sesión autenticada</p></div><div class="workspace-code"><small>CÓDIGO DE INVESTIGADOR</small><strong id="workspaceCode">—</strong></div></div>
+  <div class="workspace-head"><div><span class="eyebrow">CAPS · PRIVATE RESEARCH AREA</span><h2>Área de trabajo del investigador</h2><p id="workspaceIdentity">Sesión autenticada</p><p style="margin-top:5px;font-size:11px;color:#aeb9c7">Por seguridad, al actualizar esta página se cerrará tu sesión.</p></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="workspace-code"><small>CÓDIGO DE INVESTIGADOR</small><strong id="workspaceCode">—</strong></div><div class="workspace-code"><small>HORA INSTITUCIONAL · PERÚ</small><strong id="capsInstitutionalClock" style="font-variant-numeric:tabular-nums">Sincronizando…</strong></div></div></div>
   <nav class="researcher-tabs" role="tablist" aria-label="Área de trabajo">
     <button class="researcher-tab active" type="button" data-r-tab="personal">Información personal</button>
     <button class="researcher-tab" type="button" data-r-tab="technical">Ficha técnica</button>
@@ -162,6 +162,109 @@ const SUPABASE_URL="https://xuhrhlwsyjxqimaerhrj.supabase.co";
 const KEY="sb_publishable_lZs6R6ZeHwEgaiMPqfqSkQ_dgDfA-ez";
 const supabase=createClient(SUPABASE_URL,KEY);
 const $=id=>document.getElementById(id);
+/* CAPS · RELOJ INSTITUCIONAL Y SEGURIDAD DE SESIÓN */
+const CAPS_IDLE_LIMIT_MS=10*60*1000;
+const CAPS_ACTIVITY_KEY="caps_researcher_last_activity_official_v1";
+const CAPS_HOME_URL="https://juanvalenzuelaperu-jv.github.io/CAPS/";
+const CAPS_LOGIN_URL=CAPS_HOME_URL+"investigadores.html";
+let capsClockBaseMs=null,capsClockBaseMono=null,capsClockSyncing=false;
+let capsAuthenticated=false,capsClosing=false,capsIdleTimer=null,capsLastActivityMono=performance.now(),capsLastActivityWriteMono=-Infinity;
+const capsNavigationType=performance.getEntriesByType("navigation")[0]?.type||"navigate";
+async function capsSyncInstitutionalClock(){
+ if(capsClockSyncing)return false;
+ capsClockSyncing=true;
+ try{
+  const {data,error}=await supabase.rpc("jv_hora_oficial");
+  if(error)throw error;
+  const ms=Date.parse(data);
+  if(!Number.isFinite(ms))throw new Error("La hora institucional recibida no es válida.");
+  capsClockBaseMs=ms;capsClockBaseMono=performance.now();
+  capsRenderInstitutionalClock();
+  return true;
+ }catch(error){
+  console.error("CAPS · No se pudo sincronizar el reloj institucional:",error);
+  return false;
+ }finally{capsClockSyncing=false;}
+}
+function capsInstitutionalNowMs(){
+ if(capsClockBaseMs===null||capsClockBaseMono===null)return null;
+ const elapsed=performance.now()-capsClockBaseMono;
+ if(elapsed>10*60*1000)return null;
+ return capsClockBaseMs+elapsed;
+}
+function capsRenderInstitutionalClock(){
+ const node=$("capsInstitutionalClock");
+ if(!node)return;
+ const ms=capsInstitutionalNowMs();
+ node.textContent=ms===null?"Sin sincronizar":new Date(ms).toLocaleString("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+}
+async function capsStartInstitutionalClock(){
+ await capsSyncInstitutionalClock();
+ setInterval(capsSyncInstitutionalClock,5*60*1000);
+ setInterval(capsRenderInstitutionalClock,1000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")capsSyncInstitutionalClock();});
+}
+function capsWriteActivity(force=false){
+ const mono=performance.now();
+ capsLastActivityMono=mono;
+ if(!force&&mono-capsLastActivityWriteMono<1000)return;
+ const now=capsInstitutionalNowMs();
+ if(now!==null){
+  try{localStorage.setItem(CAPS_ACTIVITY_KEY,String(Math.floor(now)));capsLastActivityWriteMono=mono;}catch(_){}
+ }
+}
+function capsIdleExpired(){
+ const monoExpired=performance.now()-capsLastActivityMono>=CAPS_IDLE_LIMIT_MS;
+ const now=capsInstitutionalNowMs();
+ const stored=Number(localStorage.getItem(CAPS_ACTIVITY_KEY)||0);
+ const officialExpired=now!==null&&stored>0&&now-stored>=CAPS_IDLE_LIMIT_MS;
+ return monoExpired||officialExpired;
+}
+function capsStopIdleGuard(){if(capsIdleTimer){clearInterval(capsIdleTimer);capsIdleTimer=null;}capsAuthenticated=false;}
+async function capsCloseSession(reason,redirect=true){
+ if(capsClosing)return;
+ capsClosing=true;
+ capsStopIdleGuard();
+ try{await supabase.auth.signOut({scope:"local"});}catch(error){console.warn("CAPS · Cierre local de sesión:",error);}
+ try{localStorage.removeItem(CAPS_ACTIVITY_KEY);}catch(_){}
+ if(redirect){
+  const target=reason==="manual"?CAPS_HOME_URL:CAPS_LOGIN_URL+"?session_closed="+encodeURIComponent(reason);
+  window.location.replace(target);
+ }
+}
+function capsStartIdleGuard(session,notifyOnIdle=false){
+ if(!session)return false;
+ const now=capsInstitutionalNowMs();
+ const previous=Number(localStorage.getItem(CAPS_ACTIVITY_KEY)||0);
+ if(now!==null&&previous>0&&now-previous>=CAPS_IDLE_LIMIT_MS)return false;
+ capsAuthenticated=true;capsClosing=false;
+ const elapsed=now!==null&&previous>0?Math.max(0,now-previous):0;
+ capsLastActivityMono=performance.now()-elapsed;
+ if(!previous||now===null)capsWriteActivity(true);
+ const activity=()=>{if(capsAuthenticated)capsWriteActivity();};
+ ["pointerdown","keydown","click","scroll","touchstart"].forEach(type=>document.addEventListener(type,activity,{passive:true}));
+ window.addEventListener("storage",event=>{
+  if(event.key===CAPS_ACTIVITY_KEY&&event.newValue){
+   capsLastActivityMono=performance.now();
+   capsLastActivityWriteMono=performance.now();
+  }
+ });
+ window.addEventListener("beforeunload",event=>{
+  if(!capsAuthenticated||capsClosing)return;
+  event.preventDefault();
+  event.returnValue="";
+ });
+ if(capsIdleTimer)clearInterval(capsIdleTimer);
+ capsIdleTimer=setInterval(()=>{
+  if(!capsAuthenticated||capsClosing)return;
+  if(capsIdleExpired())capsCloseSession("idle",true);
+ },1000);
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&capsAuthenticated&&capsIdleExpired())capsCloseSession("idle",true);
+ });
+ return true;
+}
+
 function notice(id,text,error=false){const n=$(id);if(!n)return;n.textContent=text;n.classList.toggle("error",!!error);}
 function notifyEmbedHeight(){}
 /* Researcher workspace */
@@ -318,14 +421,20 @@ async function renderVoiceSamples(samples){
   if(!error&&data?.signedUrl)audio.src=data.signedUrl;row.append(label,audio);host.appendChild(row);
  }
 }
-$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await supabase.auth.signOut();window.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS");});
+$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await capsCloseSession("manual",true);});
 
 
 async function initResearcherArea(){
  try{
+  await capsStartInstitutionalClock();
   const {data:{session},error}=await supabase.auth.getSession();
+  if(session&&capsNavigationType==="reload"){
+   await capsCloseSession("refresh",true);
+   return;
+  }
   if(error)throw error;
   if(!session){$("workspaceAccessNotice").textContent="No hay una sesión activa. Ingresa desde el Portal de Investigadores.";return;}
+  if(!capsStartIdleGuard(session)){await capsCloseSession("idle",true);return;}
   await loadResearcherWorkspace(session.user);
   $("workspaceAccessNotice").textContent="";
  }catch(err){
