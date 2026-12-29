@@ -139,9 +139,10 @@ body.embedded #loginPanel .field.full{grid-column:1}
         </div>
       </div>
       <div class="group"><div class="group-title">B. EXPOSICIÓN DEL INVESTIGADOR A OTROS IDIOMAS</div><div id="rtLanguages"></div><button class="btn quiet" id="rtAddLanguage" type="button">+ AGREGAR OTRO IDIOMA</button></div>
-      <div class="group"><div class="group-title">C. ANTECEDENTES LINGÜÍSTICOS DE LOS PADRES</div>
+      <div class="group"><div class="group-title">C. ANTECEDENTES LINGÜÍSTICOS DE TUTORES</div>
         <div class="parent-card"><h4>PADRE</h4><div class="grid"><div class="field"><label for="fatherNationality">Nacionalidad</label><input id="fatherNationality" maxlength="100"></div><div class="field"><label for="fatherMotherTongue">Idioma materno</label><input id="fatherMotherTongue" maxlength="100"></div></div><div id="fatherLanguages"></div><button class="btn quiet" type="button" data-parent-add="father">Expuesto a otro idioma</button></div>
-        <div class="parent-card"><h4>MADRE</h4><div class="grid"><div class="field"><label for="motherNationality">Nacionalidad</label><input id="motherNationality" maxlength="100"></div><div class="field"><label for="motherMotherTongue">Idioma materno</label><input id="motherMotherTongue" maxlength="100"></div></div><p class="small-note">Idiomas a los que ha estado expuesta y nivel adquirido por destreza.</p><div id="motherLanguages"></div><button class="btn quiet" type="button" data-parent-add="mother">+ AGREGAR IDIOMA</button></div>
+        <div class="parent-card"><h4>MADRE</h4><div class="grid"><div class="field"><label for="motherNationality">Nacionalidad</label><input id="motherNationality" maxlength="100"></div><div class="field"><label for="motherMotherTongue">Idioma materno</label><input id="motherMotherTongue" maxlength="100"></div></div><div id="motherLanguages"></div><button class="btn quiet" type="button" data-parent-add="mother">Expuesto a otro idioma</button></div>
+        <div class="parent-card"><h4>OTRO TUTOR</h4><div class="grid"><div class="field"><label for="otherTutorNationality">Nacionalidad</label><input id="otherTutorNationality" maxlength="100"></div><div class="field"><label for="otherTutorMotherTongue">Idioma materno</label><input id="otherTutorMotherTongue" maxlength="100"></div></div><div id="otherTutorLanguages"></div><button class="btn quiet" type="button" data-parent-add="otherTutor">Expuesto a otro idioma</button></div>
       </div>
       <div class="actions"><button class="btn gold" id="saveTechnicalData" type="submit">GUARDAR FICHA TÉCNICA</button></div><div class="notice" id="technicalNotice" role="status"></div>
     </form>
@@ -253,7 +254,7 @@ function fillTechnical(t){
  setVal("rtNationality",t.nationality||researcherWorkspace.application?.nationality||"");setVal("rtSponsor",t.sponsor_company);setVal("rtBirthCity",t.birth_city);setVal("rtYearsCity",t.years_in_birth_city);
  $("rtStillLives").checked=!!t.still_lives_in_birth_city;
  $("rtLanguages").replaceChildren();(t.researcher_languages?.length?t.researcher_languages:(researcherWorkspace.application?.other_languages||[])).forEach(x=>addSimpleLanguage("rtLanguages",x));
- ["father","mother"].forEach(parent=>{
+ ["father","mother","otherTutor"].forEach(parent=>{
   const obj=t[parent]||{};setVal(parent+"Nationality",obj.nationality);setVal(parent+"MotherTongue",obj.mother_tongue);
   $(parent+"Languages").replaceChildren();(obj.other_languages||[]).forEach(x=>addParentLanguage(parent,x));
  });
@@ -266,6 +267,7 @@ function collectTechnical(){
   researcher_languages:readSimpleLanguages("rtLanguages"),
   father:{nationality:getVal("fatherNationality"),mother_tongue:getVal("fatherMotherTongue"),other_languages:readParentLanguages("father")},
   mother:{nationality:getVal("motherNationality"),mother_tongue:getVal("motherMotherTongue"),other_languages:readParentLanguages("mother")},
+  otherTutor:{nationality:getVal("otherTutorNationality"),mother_tongue:getVal("otherTutorMotherTongue"),other_languages:readParentLanguages("otherTutor")},
   voice_samples:researcherWorkspace.technical.voice_samples||[]
  };
 }
