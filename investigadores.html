@@ -32,7 +32,7 @@
 .parent-language-row input,.parent-language-row select{width:100%;min-width:0;background:#091523;border:1px solid var(--line);border-radius:5px;color:var(--white);padding:8px;font-size:10px}
 .parent-language-head{display:grid;grid-template-columns:minmax(110px,1.1fr) repeat(3,minmax(90px,1fr)) auto;gap:6px;color:var(--muted);font-size:8px;letter-spacing:.5px;margin-top:12px}
 .choice.field{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px}.choice.field input{width:auto;accent-color:var(--gold)}
-.exam-options{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0 5px}
+.exam-options{display:flex;flex-wrap:nowrap;gap:7px;align-items:center;margin:8px 0 5px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 2px 7px;overscroll-behavior-x:contain;scrollbar-width:thin}.exam-option{flex:0 0 auto}
 .exam-option{border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);border-radius:6px;padding:8px 13px;font-size:10px;font-weight:800;letter-spacing:.5px;cursor:pointer;min-width:58px}
 .exam-option[aria-pressed="true"]{border-color:var(--gold);background:rgba(217,182,107,.16);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(217,182,107,.12)}
 .exam-option:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
