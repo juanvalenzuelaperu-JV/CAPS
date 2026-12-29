@@ -333,7 +333,7 @@ function readParentLanguages(parent){
 document.querySelectorAll("[data-parent-add]").forEach(b=>b.addEventListener("click",()=>addParentLanguage(b.dataset.parentAdd)));
 $("rtAddLanguage").addEventListener("click",()=>addSimpleLanguage("rtLanguages"));
 function fillPersonal(app,account){
- setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);setVal("rpCertificates",(app.certificates||[]).join(", "));
+ setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);
  $("workspaceIdentity").textContent=app.full_name+" · "+(account.email||app.email);
  $("workspaceCode").textContent=account.researcher_code||"PENDIENTE";
  setVal("rtCode",account.researcher_code||"");setVal("rtName",app.full_name);setVal("rtNationality",app.nationality);
