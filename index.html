@@ -800,6 +800,7 @@ async function openWorkspace(token) {
   workspace.classList.remove("hidden");
   await loadRecords();
   await loadModels();
+  await loadResearcherApplications();
 }
 
 const RESEARCHER_API = CAPS_URL + "/functions/v1/caps-researchers";
