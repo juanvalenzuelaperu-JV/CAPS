@@ -68,7 +68,6 @@ Deno.serve(async (req: Request) => {
       const email = clean(body.email, 180).toLowerCase();
       const phone = clean(body.phone, 40);
       const other_languages = Array.isArray(body.other_languages) ? body.other_languages.slice(0, 20) : [];
-      const certificates = Array.isArray(body.certificates) ? body.certificates.slice(0, 20) : [];
 
       if (full_name.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(birth_date) || birth_date > new Date().toISOString().slice(0, 10) || nationality.length < 2 || national_id.length < 4 ||
           !/^\S+@\S+\.\S+$/.test(email) || phone.replace(/\D/g, "").length < 7) {
@@ -82,7 +81,7 @@ Deno.serve(async (req: Request) => {
       if (sameId) return reply({ error: "Ya existe una solicitud con ese número de identificación." }, 409);
 
       const { data, error } = await db.from("caps_researcher_applications").insert({
-        full_name, birth_date, nationality, national_id, email, phone, other_languages, certificates, status: "pending"
+        full_name, birth_date, nationality, national_id, email, phone, other_languages, status: "pending"
       }).select("id").single();
       if (error) throw error;
       return reply({ ok: true, id: data.id }, 201);
@@ -107,7 +106,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list_applications") {
       const { data, error } = await db.from("caps_researcher_applications")
-        .select("id,full_name,birth_date,nationality,national_id,email,phone,education_level,mother_tongue,other_languages,certificates,status,created_at")
+        .select("id,full_name,birth_date,nationality,national_id,email,phone,education_level,mother_tongue,other_languages,status,created_at")
         .order("created_at", { ascending: false }).limit(500);
       if (error) throw error;
       return reply({ ok: true, applications: data || [] });
