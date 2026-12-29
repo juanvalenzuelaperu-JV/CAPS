@@ -342,7 +342,7 @@ $("recoveryForm").addEventListener("submit",async e=>{
 window.addEventListener("message",event=>{
  if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="caps-recovery-submit")return;
  const email=String(event.data.email||"").trim();
- if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){
+ if(!email||!/^\S+@\S+\.\S+$/.test(email)){
   window.parent.postMessage({type:"caps-recovery-result",ok:false,error:"Escribe un correo electrónico válido."},location.origin);
   return;
  }
