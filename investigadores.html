@@ -451,11 +451,8 @@ $("loginForm").addEventListener("submit",async e=>{
   if(!data.user.email_confirmed_at){capsClosing=true;capsStopIdleGuard();await supabase.auth.signOut({scope:"local"});throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
   localStorage.setItem(CAPS_SESSION_START_KEY,localStorage.getItem(CAPS_FORCE_LOGOUT_KEY)||"");
   localStorage.removeItem(CAPS_ACTIVITY_KEY);
-  if(!capsStartIdleGuard(data.session))throw new Error("La sesión no pudo activarse. Vuelve a ingresar.");
-  await loadResearcherWorkspace(data.user);
-  document.body.classList.add("researcher-authenticated");
-  $("loginNotice").textContent="";
-  notifyEmbedHeight();
+  $("loginNotice").textContent="Acceso verificado. Abriendo tu área privada…";
+  window.top.location.replace(CAPS_HOME_URL+"area-investigador.html");
  }catch(err){
   capsClosing=true;capsStopIdleGuard();
   try{await supabase.auth.signOut({scope:"local"});}catch(_){}
@@ -728,10 +725,11 @@ async function init(){
  else if(closedReason==="other_tab")notice("loginNotice","La sesión se cerró desde otra pestaña de CAPS. Ingresa nuevamente.");
  if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";notifyEmbedHeight();return;}
  if(session){
+  if(!closedReason){
+   window.top.location.replace(CAPS_HOME_URL+"area-investigador.html");
+   return;
+  }
   if(!capsStartIdleGuard(session)){await capsCloseSession("idle",false);notice("loginNotice","La sesión había superado los 10 minutos de inactividad. Ingresa nuevamente.");return;}
-  try{await loadResearcherWorkspace(session.user);document.body.classList.add("researcher-authenticated");notifyEmbedHeight();}
-  catch(err){await capsCloseSession("refresh",false);notice("loginNotice",err.message||"No se pudo cargar tu espacio privado.");return;}
-  if(!closedReason)notice("loginNotice","Tu sesión de CAPS está activa.");
  }
 }
 init();
