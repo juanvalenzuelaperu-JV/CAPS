@@ -600,10 +600,10 @@ function vaultIdleExpired(){
  return localExpired||(now!==null&&stored>0&&now-stored>=VAULT_IDLE_LIMIT_MS);
 }
 function startVaultSessionGuard(){
- vaultAuthenticated=true;vaultClosing=false;
  const now=getCapsInstitutionalNowMs();
  const previous=Number(localStorage.getItem(VAULT_ACTIVITY_KEY)||0);
- if(now!==null&&previous>0&&now-previous>=VAULT_IDLE_LIMIT_MS)return false;
+ if(now!==null&&previous>0&&now-previous>=VAULT_IDLE_LIMIT_MS){vaultAuthenticated=false;return false;}
+ vaultAuthenticated=true;vaultClosing=false;
  const elapsed=now!==null&&previous>0?Math.max(0,now-previous):0;
  vaultLastActivityMono=performance.now()-elapsed;
  if(!previous||now===null)markVaultActivity(true);
@@ -975,6 +975,7 @@ loginForm.addEventListener("submit", async event => {
     if (!result.token) throw new Error("The server did not issue an access session.");
     passwordInput.value = "";
     sessionToken = result.token;
+    localStorage.removeItem(VAULT_ACTIVITY_KEY);
     localStorage.setItem(DEVICE_TOKEN_KEY, result.token);localStorage.setItem(VAULT_HANDOFF_KEY,result.token);
     if(!startVaultSessionGuard())throw new Error("No se pudo iniciar la sesión de CAPS.");
     const adminUrl = new URL(location.href);
