@@ -182,9 +182,6 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <div class="field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" required maxlength="180"></div>
 <div class="field"><label for="phone">Teléfono (incluye código de país)</label><input id="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+51 987 654 321"></div>
 </div>
-<div class="group"><div class="group-title">CERTIFICADOS INTERNACIONALES</div><div class="choice-row" id="certChoices">
-<label class="choice"><input type="checkbox" value="FCE"> FCE</label><label class="choice"><input type="checkbox" value="CAE"> CAE</label><label class="choice"><input type="checkbox" value="CPE"> CPE</label><label class="choice"><input type="checkbox" value="ECCE"> ECCE</label><label class="choice"><input type="checkbox" value="ECPE"> ECPE</label><label class="choice"><input type="checkbox" value="Ninguno" id="noCertificates"> Ninguno</label>
-</div><div class="field" style="margin-top:11px"><label for="otherCertificate">Otro certificado (opcional)</label><input id="otherCertificate" maxlength="160" placeholder="Especifica el certificado"></div></div>
 <div class="actions"><button class="btn gold" id="submitApplication" type="submit">ENVIAR SOLICITUD</button></div><div class="notice" id="applicationNotice" role="status"></div>
 <p class="small-note">Enviar esta ficha no crea todavía una cuenta. Recibirás un correo de CAPS únicamente cuando tu solicitud sea aprobada.</p>
 </form>
@@ -587,7 +584,7 @@ function readParentLanguages(parent){
 document.querySelectorAll("[data-parent-add]").forEach(b=>b.addEventListener("click",()=>addParentLanguage(b.dataset.parentAdd)));
 $("rtAddLanguage").addEventListener("click",()=>addSimpleLanguage("rtLanguages"));
 function fillPersonal(app,account){
- setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);setVal("rpCertificates",(app.certificates||[]).join(", "));
+ setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);
  $("workspaceIdentity").textContent=app.full_name+" · "+(account.email||app.email);
  $("workspaceCode").textContent=account.researcher_code||"PENDIENTE";
  setVal("rtCode",account.researcher_code||"");setVal("rtName",app.full_name);setVal("rtNationality",app.nationality);
