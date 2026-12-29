@@ -300,7 +300,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <span class="brand-mark">CAPS</span>
     <span><strong>CAPS</strong><small>CENTER FOR APPLIED PHONETICS AND VOICE SPECTRUM READING</small></span>
   </a>
-  <div class="nav-status"><span class="dot"></span> PRIVATE RESEARCH ARCHIVE</div>
+  <div class="nav-status"><span class="dot"></span> PRIVATE RESEARCH ARCHIVE · HORA INSTITUCIONAL <strong data-caps-vault-clock style="font-variant-numeric:tabular-nums">Sincronizando…</strong></div>
 </nav></div></header>
 <section class="portal-entry" id="top" aria-label="Portales de CAPS">
   <div class="portal-heading">ACCESOS PRINCIPALES</div>
@@ -351,7 +351,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
     <div id="vaultLogin" class="login">
       <div class="lock-icon" aria-hidden="true">⌑</div>
       <h2>Research access</h2>
-      <p>Enter your private CAPS access key to unlock the research archive.</p>
+      <p>Enter your private CAPS access key to unlock the research archive.</p><small style="display:block;margin:6px 0 10px;color:#aeb9c7">La sesión se cierra al actualizar la página o tras 10 minutos sin actividad.</small>
       <form id="vaultLoginForm">
         <div class="field"><label for="vaultPassword">Access key</label><input id="vaultPassword" type="password" autocomplete="current-password" maxlength="512" required placeholder="Enter your CAPS access key"></div>
         <button class="btn btn-gold" id="loginButton" type="submit">UNLOCK VAULT</button>
@@ -367,7 +367,7 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
       </section>
       
       <div class="toolbar">
-        <div class="toolbar-title"><strong>Stored research samples</strong><small>Trusted device · access remembered for 30 days</small></div>
+        <div class="toolbar-title"><strong>Stored research samples</strong><small>Current session · <span data-caps-vault-clock>Sincronizando…</span> · hora oficial de Perú</small></div>
         <div class="toolbar-actions"><button class="btn btn-quiet" id="refreshButton" type="button">REFRESH</button><button class="btn btn-quiet" id="logoutButton" type="button">CLOSE SESSION</button></div>
       </div>
       <div class="vault-tabs" role="tablist" aria-label="CAPS collections">
@@ -549,6 +549,92 @@ const workspaceMessage = document.getElementById("workspaceMessage");
 const passwordInput = document.getElementById("vaultPassword");
 const loginButton = document.getElementById("loginButton");
 const DEVICE_TOKEN_KEY = "caps_vault_device_token";
+const VAULT_HANDOFF_KEY="caps_vault_one_time_handoff";
+const VAULT_ACTIVITY_KEY="caps_vault_last_activity_official_v1";
+const VAULT_LOGOUT_SIGNAL="caps_vault_logout_signal";
+const VAULT_IDLE_LIMIT_MS=10*60*1000;
+const VAULT_NAVIGATION_TYPE=performance.getEntriesByType("navigation")[0]?.type||"navigate";
+let vaultClockBaseMs=null,vaultClockBaseMono=null,vaultClockSyncing=false;
+let vaultAuthenticated=false,vaultClosing=false,vaultRefreshConfirmed=false,vaultIdleTimer=null;
+let vaultLastActivityMono=performance.now(),vaultLastActivityWriteMono=-Infinity;
+async function syncCapsInstitutionalClock(){
+ if(vaultClockSyncing)return false;
+ vaultClockSyncing=true;
+ try{
+  const response=await fetch(CAPS_URL+"/rest/v1/rpc/jv_hora_oficial",{method:"POST",headers:{apikey:CAPS_PUBLIC_KEY,"Content-Type":"application/json"},body:"{}"});
+  if(!response.ok)throw new Error("No se pudo consultar la hora institucional.");
+  const data=await response.json();
+  const ms=Date.parse(data);
+  if(!Number.isFinite(ms))throw new Error("La hora institucional recibida no es válida.");
+  vaultClockBaseMs=ms;vaultClockBaseMono=performance.now();renderCapsInstitutionalClock();return true;
+ }catch(error){console.error("CAPS · Reloj institucional:",error);return false;}
+ finally{vaultClockSyncing=false;}
+}
+function getCapsInstitutionalNowMs(){
+ if(vaultClockBaseMs===null||vaultClockBaseMono===null)return null;
+ const elapsed=performance.now()-vaultClockBaseMono;
+ if(elapsed>10*60*1000)return null;
+ return vaultClockBaseMs+elapsed;
+}
+function renderCapsInstitutionalClock(){
+ const ms=getCapsInstitutionalNowMs();
+ const value=ms===null?"Sin sincronizar":new Date(ms).toLocaleString("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ document.querySelectorAll("[data-caps-vault-clock]").forEach(node=>node.textContent=value);
+}
+async function startCapsInstitutionalClock(){
+ await syncCapsInstitutionalClock();
+ setInterval(syncCapsInstitutionalClock,5*60*1000);
+ setInterval(renderCapsInstitutionalClock,1000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncCapsInstitutionalClock();});
+}
+function markVaultActivity(force=false){
+ vaultLastActivityMono=performance.now();
+ if(!force&&vaultLastActivityMono-vaultLastActivityWriteMono<1000)return;
+ const now=getCapsInstitutionalNowMs();
+ if(now!==null){try{localStorage.setItem(VAULT_ACTIVITY_KEY,String(Math.floor(now)));vaultLastActivityWriteMono=vaultLastActivityMono;}catch(_){}}
+}
+function vaultIdleExpired(){
+ const localExpired=performance.now()-vaultLastActivityMono>=VAULT_IDLE_LIMIT_MS;
+ const now=getCapsInstitutionalNowMs();
+ const stored=Number(localStorage.getItem(VAULT_ACTIVITY_KEY)||0);
+ return localExpired||(now!==null&&stored>0&&now-stored>=VAULT_IDLE_LIMIT_MS);
+}
+function startVaultSessionGuard(){
+ vaultAuthenticated=true;vaultClosing=false;
+ const now=getCapsInstitutionalNowMs();
+ const previous=Number(localStorage.getItem(VAULT_ACTIVITY_KEY)||0);
+ if(now!==null&&previous>0&&now-previous>=VAULT_IDLE_LIMIT_MS)return false;
+ const elapsed=now!==null&&previous>0?Math.max(0,now-previous):0;
+ vaultLastActivityMono=performance.now()-elapsed;
+ if(!previous||now===null)markVaultActivity(true);
+ const activity=()=>{if(vaultAuthenticated)markVaultActivity();};
+ ["pointerdown","keydown","click","scroll","touchstart"].forEach(type=>document.addEventListener(type,activity,{passive:true}));
+ if(vaultIdleTimer)clearInterval(vaultIdleTimer);
+ vaultIdleTimer=setInterval(()=>{if(vaultAuthenticated&&!vaultClosing&&vaultIdleExpired())lockVault("La sesión se cerró automáticamente después de 10 minutos sin actividad.");},1000);
+ window.addEventListener("keydown",event=>{
+  if(!vaultAuthenticated||vaultClosing)return;
+  const refreshKey=event.key==="F5"||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="r");
+  if(!refreshKey)return;
+  event.preventDefault();
+  if(window.confirm("Al actualizar la página se cerrará tu sesión de CAPS y tendrás que ingresar nuevamente. ¿Deseas continuar?")){
+   vaultRefreshConfirmed=true;window.location.reload();
+  }
+ });
+ window.addEventListener("beforeunload",event=>{
+  if(!vaultAuthenticated||vaultClosing||vaultRefreshConfirmed)return;
+  event.preventDefault();event.returnValue="";
+ });
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&vaultAuthenticated&&vaultIdleExpired())lockVault("La sesión se cerró automáticamente después de 10 minutos sin actividad.");});
+ return true;
+}
+window.addEventListener("storage",event=>{
+ if(event.key===VAULT_ACTIVITY_KEY&&event.newValue){vaultLastActivityMono=performance.now();vaultLastActivityWriteMono=performance.now();}
+ if(event.key===VAULT_LOGOUT_SIGNAL&&event.newValue){
+  localStorage.removeItem(DEVICE_TOKEN_KEY);localStorage.removeItem(VAULT_HANDOFF_KEY);
+  if(sessionToken)lockVault("La sesión de CAPS se cerró desde otra pestaña.",false);
+ }
+});
+
 
 function message(node, value, isError = false) {
   node.textContent = value;
@@ -565,10 +651,12 @@ async function capsRequest(action, body = {}) {
   }
   return result;
 }
-async function lockVault(note = "") {
+async function lockVault(note = "", broadcast = true) {
+  vaultClosing = true;vaultAuthenticated = false;if(vaultIdleTimer){clearInterval(vaultIdleTimer);vaultIdleTimer=null;}
   sessionToken = null;
   allRecords = [];
-  localStorage.removeItem(DEVICE_TOKEN_KEY);
+  localStorage.removeItem(DEVICE_TOKEN_KEY);localStorage.removeItem(VAULT_HANDOFF_KEY);localStorage.removeItem(VAULT_ACTIVITY_KEY);
+  if(broadcast)try{localStorage.setItem(VAULT_LOGOUT_SIGNAL,String(Math.random()));}catch(_){}
   workspace.classList.add("hidden");
   loginPanel.classList.remove("hidden");
   loginForm.reset();
@@ -817,7 +905,8 @@ async function loadRecords() {
 }
 async function openWorkspace(token) {
   sessionToken = token;
-  localStorage.setItem(DEVICE_TOKEN_KEY, token);
+  localStorage.removeItem(DEVICE_TOKEN_KEY);localStorage.removeItem(VAULT_HANDOFF_KEY);
+  if(!startVaultSessionGuard()){await lockVault("La sesión había superado los 10 minutos de inactividad.");return;}
   loginPanel.classList.add("hidden");
   workspace.classList.remove("hidden");
   await loadRecords();
@@ -886,7 +975,8 @@ loginForm.addEventListener("submit", async event => {
     if (!result.token) throw new Error("The server did not issue an access session.");
     passwordInput.value = "";
     sessionToken = result.token;
-    localStorage.setItem(DEVICE_TOKEN_KEY, result.token);
+    localStorage.setItem(DEVICE_TOKEN_KEY, result.token);localStorage.setItem(VAULT_HANDOFF_KEY,result.token);
+    if(!startVaultSessionGuard())throw new Error("No se pudo iniciar la sesión de CAPS.");
     const adminUrl = new URL(location.href);
     adminUrl.searchParams.set("admin", "1");
     adminLaunchWindow.location.replace(adminUrl.href);
@@ -1865,9 +1955,17 @@ document.getElementById("overlayRefreshButton").addEventListener("click",async()
 
 
 document.getElementById("year").textContent = new Date().getFullYear();
+startCapsInstitutionalClock();
+if(VAULT_NAVIGATION_TYPE==="reload"){
+ localStorage.removeItem(DEVICE_TOKEN_KEY);localStorage.removeItem(VAULT_HANDOFF_KEY);localStorage.removeItem(VAULT_ACTIVITY_KEY);
+ try{localStorage.setItem(VAULT_LOGOUT_SIGNAL,String(Math.random()));}catch(_){}
+ message(loginMessage,"Por seguridad, la sesión se cerró al actualizar la página. Ingresa nuevamente.");
+}
 (async () => {
+  if(VAULT_NAVIGATION_TYPE==="reload")return;
   const rememberedToken = localStorage.getItem(DEVICE_TOKEN_KEY);
-  if (!rememberedToken) return;
+  const handoffToken=localStorage.getItem(VAULT_HANDOFF_KEY);
+  if (!rememberedToken || rememberedToken!==handoffToken) {localStorage.removeItem(DEVICE_TOKEN_KEY);localStorage.removeItem(VAULT_HANDOFF_KEY);return;}
   sessionToken = rememberedToken;
   try {
     await capsRequest("verify");
