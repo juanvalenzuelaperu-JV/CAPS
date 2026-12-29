@@ -1880,17 +1880,20 @@ document.getElementById("year").textContent = new Date().getFullYear();
 // CAPS portal dialogs
 window.addEventListener("message",event=>{
  if(event.origin!==location.origin)return;
+ const frame=document.querySelector(".researcher-frame");
  if(event.data?.type==="caps-researcher-embed-height"){
-  const frame=document.querySelector(".researcher-frame");
+  if(event.source!==frame?.contentWindow)return;
   if(frame){const max=Math.floor(window.innerHeight*.84);frame.style.height=Math.min(Number(event.data.height)||390,max)+"px";}
   return;
  }
- if(event.source!==document.querySelector(".researcher-frame")?.contentWindow)return;
+ if(event.source!==frame?.contentWindow)return;
  if(event.data?.type==="caps-recovery-open"){
+  // El diálogo de acceso completo se cierra; la recuperación vive en una capa independiente del iframe.
+  document.getElementById("researcherModal").hidden=true;
+  document.body.classList.remove("modal-open");
   document.getElementById("recoveryPortalEmail").value=event.data.email||"";
   document.getElementById("recoveryPortalMessage").textContent="";
   document.getElementById("sendPortalRecovery").disabled=false;
-  researcherModal.hidden=true;
   document.getElementById("recoveryEmailModal").hidden=false;
   setTimeout(()=>document.getElementById("recoveryPortalEmail").focus(),40);
  }
