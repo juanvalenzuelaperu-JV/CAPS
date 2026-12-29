@@ -1956,7 +1956,11 @@ if(VAULT_NAVIGATION_TYPE==="reload"){
  localStorage.removeItem(DEVICE_TOKEN_KEY);localStorage.removeItem(VAULT_HANDOFF_KEY);localStorage.removeItem(VAULT_ACTIVITY_KEY);
  try{localStorage.setItem(VAULT_LOGOUT_SIGNAL,String(Math.random()));}catch(_){}
  try{localStorage.setItem("caps_researcher_force_logout",String(Math.random())+":"+String(performance.now()));}catch(_){}
- message(loginMessage,"Por seguridad, la sesión se cerró al actualizar la página. Ingresa nuevamente.");
+ if(new URLSearchParams(location.search).get("admin")==="1"){
+  location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/");
+ }else{
+  message(loginMessage,"Por seguridad, la sesión se cerró al actualizar la página. Ingresa nuevamente.");
+ }
 }
 (async () => {
   if(VAULT_NAVIGATION_TYPE==="reload")return;
