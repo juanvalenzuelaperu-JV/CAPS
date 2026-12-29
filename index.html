@@ -608,7 +608,7 @@ function startVaultSessionGuard(){
  vaultLastActivityMono=performance.now()-elapsed;
  if(!previous||now===null)markVaultActivity(true);
  const activity=()=>{if(vaultAuthenticated)markVaultActivity();};
- ["pointerdown","keydown","click","scroll","touchstart"].forEach(type=>document.addEventListener(type,activity,{passive:true}));
+ ["pointerdown","pointermove","keydown","click","scroll","touchstart"].forEach(type=>document.addEventListener(type,activity,{passive:true}));
  if(vaultIdleTimer)clearInterval(vaultIdleTimer);
  vaultIdleTimer=setInterval(()=>{if(vaultAuthenticated&&!vaultClosing&&vaultIdleExpired())lockVault("La sesión se cerró automáticamente después de 10 minutos sin actividad.");},1000);
  window.addEventListener("keydown",event=>{
