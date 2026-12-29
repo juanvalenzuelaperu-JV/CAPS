@@ -401,24 +401,20 @@ $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const b=$("loginButton");
  b.disabled=true;
- notice("loginNotice","Abriendo tu espacio privado y validando credenciales…");
- // Abrir sincrónicamente durante el clic para que el navegador no bloquee la nueva pestaña.
- const workspaceWindow=window.open("about:blank","_blank");
- if(!workspaceWindow){notice("loginNotice","El navegador bloqueó la nueva pestaña. Permite ventanas emergentes para CAPS e inténtalo nuevamente.",true);b.disabled=false;return;}
+ notice("loginNotice","Verificando tus credenciales de acceso a CAPS…");
  try{
-  workspaceWindow.document.write("<!doctype html><html lang='es'><meta charset='utf-8'><title>CAPS · Acceso</title><body style='font:16px Segoe UI,Arial;background:#091321;color:#f4f6fa;padding:32px'>Verificando tu acceso a CAPS…</body></html>");
   const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
   if(error)throw error;
+  if(!data.user.email_confirmed_at){capsClosing=true;capsStopIdleGuard();await supabase.auth.signOut({scope:"local"});throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
   localStorage.setItem(CAPS_SESSION_START_KEY,localStorage.getItem(CAPS_FORCE_LOGOUT_KEY)||"");
   capsWriteActivity(true);capsStartIdleGuard(data.session);
-  if(!data.user.email_confirmed_at){capsClosing=true;capsStopIdleGuard();await supabase.auth.signOut({scope:"local"});throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
-  $("loginNotice").textContent="Acceso correcto. Tu área privada se abrió en una pestaña nueva.";
-  workspaceWindow.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/area-investigador.html");
-  workspaceWindow.focus();
+  $("loginNotice").textContent="Acceso correcto. Cargando tu espacio privado…";
+  // Navegación superior en la pestaña actual, incluso si el formulario está dentro del modal/iframe.
+  window.top.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/area-investigador.html");
  }catch(err){
-  try{workspaceWindow.close();}catch(_){}
   notice("loginNotice",err.message||"No se pudo iniciar sesión.",true);
  }finally{b.disabled=false;}
+});
 });
 
 function openRecoveryModal(){
@@ -683,7 +679,7 @@ async function init(){
  else if(closedReason==="refresh")notice("loginNotice","La sesión se cerró al actualizar la página. Ingresa nuevamente.");
  else if(closedReason==="other_tab")notice("loginNotice","La sesión se cerró desde otra pestaña de CAPS. Ingresa nuevamente.");
  if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";notifyEmbedHeight();return;}
- if(session){if(!capsStartIdleGuard(session)){await capsCloseSession("idle",false);notice("loginNotice","La sesión había superado los 10 minutos de inactividad. Ingresa nuevamente.");return;}if(!closedReason)notice("loginNotice","Tu sesión de CAPS está activa. El área de trabajo se abre en una pestaña independiente al ingresar.");}
+ if(session){if(!capsStartIdleGuard(session)){await capsCloseSession("idle",false);notice("loginNotice","La sesión había superado los 10 minutos de inactividad. Ingresa nuevamente.");return;}if(!closedReason)notice("loginNotice","Tu sesión de CAPS está activa. Tu espacio privado se abrirá en esta misma pestaña.");}
 }
 init();
 </script>
