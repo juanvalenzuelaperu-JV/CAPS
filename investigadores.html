@@ -230,7 +230,7 @@ const CAPS_ACTIVITY_KEY="caps_researcher_last_activity_official_v1";
 const CAPS_HOME_URL="https://juanvalenzuelaperu-jv.github.io/CAPS/";
 const CAPS_LOGIN_URL=CAPS_HOME_URL+"investigadores.html";
 let capsClockBaseMs=null,capsClockBaseMono=null,capsClockSyncing=false;
-let capsAuthenticated=false,capsClosing=false,capsIdleTimer=null,capsLastActivityMono=performance.now(),capsLastActivityWriteMono=-Infinity;
+let capsAuthenticated=false,capsClosing=false,capsRefreshConfirmed=false,capsIdleTimer=null,capsLastActivityMono=performance.now(),capsLastActivityWriteMono=-Infinity;
 const capsNavigationType=performance.getEntriesByType("navigation")[0]?.type||"navigate";
 async function capsSyncInstitutionalClock(){
  if(capsClockSyncing)return false;
@@ -310,8 +310,18 @@ function capsStartIdleGuard(session,notifyOnIdle=false){
    capsLastActivityWriteMono=performance.now();
   }
  });
- window.addEventListener("beforeunload",event=>{
+ window.addEventListener("keydown",event=>{
   if(!capsAuthenticated||capsClosing)return;
+  const refreshKey=event.key==="F5"||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="r");
+  if(!refreshKey)return;
+  event.preventDefault();
+  if(window.confirm("Al actualizar la página se cerrará tu sesión de CAPS y tendrás que ingresar nuevamente. ¿Deseas continuar?")){
+   capsRefreshConfirmed=true;
+   window.location.reload();
+  }
+ });
+ window.addEventListener("beforeunload",event=>{
+  if(!capsAuthenticated||capsClosing||capsRefreshConfirmed)return;
   event.preventDefault();
   event.returnValue="";
  });
@@ -657,6 +667,7 @@ async function init(){
  const closedReason=new URLSearchParams(location.search).get("session_closed");
  if(closedReason==="idle")notice("loginNotice","La sesión se cerró automáticamente después de 10 minutos sin actividad.");
  else if(closedReason==="refresh")notice("loginNotice","La sesión se cerró al actualizar la página. Ingresa nuevamente.");
+ else if(closedReason==="other_tab")notice("loginNotice","La sesión se cerró desde otra pestaña de CAPS. Ingresa nuevamente.");
  if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";notifyEmbedHeight();return;}
  if(session){if(!capsStartIdleGuard(session)){await capsCloseSession("idle",false);notice("loginNotice","La sesión había superado los 10 minutos de inactividad. Ingresa nuevamente.");return;}if(!closedReason)notice("loginNotice","Tu sesión de CAPS está activa. El área de trabajo se abre en una pestaña independiente al ingresar.");}
 }
