@@ -227,6 +227,8 @@ const $=id=>document.getElementById(id);
 /* CAPS · RELOJ INSTITUCIONAL Y SEGURIDAD DE SESIÓN */
 const CAPS_IDLE_LIMIT_MS=10*60*1000;
 const CAPS_ACTIVITY_KEY="caps_researcher_last_activity_official_v1";
+const CAPS_FORCE_LOGOUT_KEY="caps_researcher_force_logout";
+const CAPS_SESSION_START_KEY="caps_researcher_session_start";
 const CAPS_HOME_URL="https://juanvalenzuelaperu-jv.github.io/CAPS/";
 const CAPS_LOGIN_URL=CAPS_HOME_URL+"investigadores.html";
 let capsClockBaseMs=null,capsClockBaseMono=null,capsClockSyncing=false;
@@ -287,7 +289,7 @@ async function capsCloseSession(reason,redirect=true){
  capsClosing=true;
  capsStopIdleGuard();
  try{await supabase.auth.signOut({scope:"local"});}catch(error){console.warn("CAPS · Cierre local de sesión:",error);}
- try{localStorage.removeItem(CAPS_ACTIVITY_KEY);}catch(_){}
+ try{localStorage.removeItem(CAPS_ACTIVITY_KEY);localStorage.removeItem(CAPS_SESSION_START_KEY);}catch(_){}
  if(redirect){
   const target=reason==="manual"?CAPS_HOME_URL:CAPS_LOGIN_URL+"?session_closed="+encodeURIComponent(reason);
   window.location.replace(target);
@@ -341,6 +343,12 @@ supabase.auth.onAuthStateChange(event=>{
   capsClosing=true;capsStopIdleGuard();
   if(location.pathname.endsWith("area-investigador.html"))window.location.replace(CAPS_LOGIN_URL+"?session_closed=other_tab");
   else notice("loginNotice","Tu sesión de CAPS se cerró desde otra pestaña. Ingresa nuevamente.");
+ }
+});
+window.addEventListener("storage",event=>{
+ if(event.key===CAPS_FORCE_LOGOUT_KEY&&event.newValue&&event.newValue!==localStorage.getItem(CAPS_SESSION_START_KEY)&&capsAuthenticated&&!capsClosing){
+  if(location.pathname.endsWith("area-investigador.html"))capsCloseSession("refresh",true);
+  else capsCloseSession("refresh",false).then(()=>notice("loginNotice","La sesión se cerró porque se actualizó el portal CAPS. Ingresa nuevamente."));
  }
 });
 function notice(id,text,error=false){const n=$(id);n.textContent=text;n.classList.toggle("error",!!error);}
@@ -401,6 +409,7 @@ $("loginForm").addEventListener("submit",async e=>{
   workspaceWindow.document.write("<!doctype html><html lang='es'><meta charset='utf-8'><title>CAPS · Acceso</title><body style='font:16px Segoe UI,Arial;background:#091321;color:#f4f6fa;padding:32px'>Verificando tu acceso a CAPS…</body></html>");
   const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
   if(error)throw error;
+  localStorage.setItem(CAPS_SESSION_START_KEY,localStorage.getItem(CAPS_FORCE_LOGOUT_KEY)||"");
   capsWriteActivity(true);capsStartIdleGuard(data.session);
   if(!data.user.email_confirmed_at){capsClosing=true;capsStopIdleGuard();await supabase.auth.signOut({scope:"local"});throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
   $("loginNotice").textContent="Acceso correcto. Tu área privada se abrió en una pestaña nueva.";
@@ -659,6 +668,11 @@ async function init(){
  if(ownerToken)loadApplications();
  const params=new URLSearchParams(location.hash.slice(1));const flow=params.get("type");
  const {data:{session}}=await supabase.auth.getSession();
+ const forceLogoutSignal=localStorage.getItem(CAPS_FORCE_LOGOUT_KEY);
+ const sessionStartSignal=localStorage.getItem(CAPS_SESSION_START_KEY);
+ if(session&&forceLogoutSignal&&forceLogoutSignal!==sessionStartSignal&&!(flow==="invite"||flow==="recovery"||flow==="signup")){
+  await capsCloseSession("refresh",false);notice("loginNotice","La sesión se cerró porque se actualizó el portal CAPS. Ingresa nuevamente.");return;
+ }
  if(session&&capsNavigationType==="reload"&&!(flow==="invite"||flow==="recovery"||flow==="signup")){
   await capsCloseSession("refresh",false);
   notice("loginNotice","Por seguridad, la sesión se cerró porque actualizaste la página. Ingresa nuevamente.");
