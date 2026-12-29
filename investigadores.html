@@ -32,6 +32,11 @@
 .parent-language-row input,.parent-language-row select{width:100%;min-width:0;background:#091523;border:1px solid var(--line);border-radius:5px;color:var(--white);padding:8px;font-size:10px}
 .parent-language-head{display:grid;grid-template-columns:minmax(110px,1.1fr) repeat(3,minmax(90px,1fr)) auto;gap:6px;color:var(--muted);font-size:8px;letter-spacing:.5px;margin-top:12px}
 .choice.field{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px}.choice.field input{width:auto;accent-color:var(--gold)}
+.exam-options{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0 5px}
+.exam-option{border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);border-radius:6px;padding:8px 13px;font-size:10px;font-weight:800;letter-spacing:.5px;cursor:pointer;min-width:58px}
+.exam-option[aria-pressed="true"]{border-color:var(--gold);background:rgba(217,182,107,.16);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(217,182,107,.12)}
+.exam-option:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.exam-other{margin-top:9px;max-width:420px}
 .placeholder-panel{min-height:250px;border:1px dashed var(--line);border-radius:8px;align-items:center;justify-content:center;text-align:center;padding:25px}.placeholder-panel.active{display:flex}.placeholder-panel h3{color:var(--gold);font-size:18px;margin:0}.placeholder-panel p{color:var(--muted);font-size:11px}
 .workspace-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:13px;margin-top:20px}.workspace-footer span{color:var(--muted);font-size:9px}
 .voice-test blockquote{margin:10px 0;padding:14px;border-left:3px solid var(--gold);background:rgba(0,0,0,.18);color:#e8edf4;font-size:13px;line-height:1.8}
@@ -156,7 +161,7 @@ body.embedded #loginPanel .field.full{grid-column:1}
           <label class="choice field full"><input id="rtStillLives" type="checkbox"> Actualmente sigo viviendo en esa ciudad</label>
         </div>
       </div>
-      <div class="group"><div class="group-title">B. EXPOSICIÓN DEL INVESTIGADOR A OTROS IDIOMAS</div><div id="rtLanguages"></div><button class="btn quiet" id="rtAddLanguage" type="button">+ AGREGAR OTRO IDIOMA</button></div>
+      <div class="group"><div class="group-title">B. EXPOSICIÓN DEL INVESTIGADOR A OTROS IDIOMAS</div><div id="rtLanguages"></div><button class="btn quiet" id="rtAddLanguage" type="button">+ AGREGAR OTRO IDIOMA</button><div class="field full" style="margin-top:16px"><label>Exámenes internacionales</label><div class="exam-options" id="rtInternationalExams" role="group" aria-label="Exámenes internacionales"><button class="exam-option" type="button" data-exam="FCE" aria-pressed="false">FCE</button><button class="exam-option" type="button" data-exam="CAE" aria-pressed="false">CAE</button><button class="exam-option" type="button" data-exam="CPE" aria-pressed="false">CPE</button><button class="exam-option" type="button" data-exam="ECCE" aria-pressed="false">ECCE</button><button class="exam-option" type="button" data-exam="ECPE" aria-pressed="false">ECPE</button><button class="exam-option" type="button" data-exam="Otro" aria-pressed="false">OTRO</button></div><div class="exam-other" id="rtInternationalExamsOtherWrap" hidden><input id="rtInternationalExamsOther" type="text" maxlength="180" placeholder="Especifica el examen internacional"></div></div></div>
       <div class="group"><div class="group-title">C. ANTECEDENTES LINGÜÍSTICOS DE LOS PADRES</div>
         <div class="parent-card"><h4>PADRE</h4><div class="grid"><div class="field"><label for="fatherNationality">Nacionalidad</label><input id="fatherNationality" maxlength="100"></div><div class="field"><label for="fatherMotherTongue">Idioma materno</label><input id="fatherMotherTongue" maxlength="100"></div></div><p class="small-note">Idiomas a los que ha estado expuesto y nivel adquirido por destreza.</p><div id="fatherLanguages"></div><button class="btn quiet" type="button" data-parent-add="father">+ AGREGAR IDIOMA</button></div>
         <div class="parent-card"><h4>MADRE</h4><div class="grid"><div class="field"><label for="motherNationality">Nacionalidad</label><input id="motherNationality" maxlength="100"></div><div class="field"><label for="motherMotherTongue">Idioma materno</label><input id="motherMotherTongue" maxlength="100"></div></div><p class="small-note">Idiomas a los que ha estado expuesta y nivel adquirido por destreza.</p><div id="motherLanguages"></div><button class="btn quiet" type="button" data-parent-add="mother">+ AGREGAR IDIOMA</button></div>
@@ -586,6 +591,7 @@ function readParentLanguages(parent){
 }
 document.querySelectorAll("[data-parent-add]").forEach(b=>b.addEventListener("click",()=>addParentLanguage(b.dataset.parentAdd)));
 $("rtAddLanguage").addEventListener("click",()=>addSimpleLanguage("rtLanguages"));
+document.querySelectorAll("#rtInternationalExams [data-exam]").forEach(button=>button.addEventListener("click",()=>{const active=button.getAttribute("aria-pressed")==="true";button.setAttribute("aria-pressed",String(!active));if(button.dataset.exam==="Otro")$("rtInternationalExamsOtherWrap").hidden=active;}));
 function fillPersonal(app,account){
  setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);
  $("workspaceIdentity").textContent=app.full_name+" · "+(account.email||app.email);
@@ -624,7 +630,11 @@ $("researcherPersonalForm").addEventListener("submit",async e=>{
 });
 $("togglePersonalHistory").addEventListener("click",async()=>{const box=$("personalHistory");box.hidden=!box.hidden;if(!box.hidden){try{await loadPersonalHistory();}catch(e){notice("personalNotice",e.message,true);}}});
 function fillTechnical(t){
- setVal("rtNationality",t.nationality||researcherWorkspace.application?.nationality||"");setVal("rtSponsor",t.sponsor_company);setVal("rtBirthCity",t.birth_city);setVal("rtYearsCity",t.years_in_birth_city);
+ setVal("rtNationality",t.nationality||researcherWorkspace.application?.nationality||"");
+ const selectedExams=Array.isArray(t.international_exams)?t.international_exams:[];
+ document.querySelectorAll("#rtInternationalExams [data-exam]").forEach(button=>button.setAttribute("aria-pressed",String(selectedExams.includes(button.dataset.exam))));
+ setVal("rtInternationalExamsOther",t.international_exams_other||"");
+ $("rtInternationalExamsOtherWrap").hidden=!selectedExams.includes("Otro");setVal("rtSponsor",t.sponsor_company);setVal("rtBirthCity",t.birth_city);setVal("rtYearsCity",t.years_in_birth_city);
  $("rtStillLives").checked=!!t.still_lives_in_birth_city;
  $("rtLanguages").replaceChildren();(t.researcher_languages?.length?t.researcher_languages:(researcherWorkspace.application?.other_languages||[])).forEach(x=>addSimpleLanguage("rtLanguages",x));
  ["father","mother"].forEach(parent=>{
@@ -635,8 +645,11 @@ function fillTechnical(t){
  renderVoiceSamples(t.voice_samples||[]);
 }
 function collectTechnical(){
+ const internationalExams=[...document.querySelectorAll("#rtInternationalExams [data-exam][aria-pressed=\"true\"]")].map(button=>button.dataset.exam);
  return {
-  nationality:getVal("rtNationality"),sponsor_company:getVal("rtSponsor"),birth_city:getVal("rtBirthCity"),years_in_birth_city:getVal("rtYearsCity")===""?null:Number(getVal("rtYearsCity")),still_lives_in_birth_city:$("rtStillLives").checked,
+  nationality:getVal("rtNationality"),
+  international_exams:internationalExams,
+  international_exams_other:internationalExams.includes("Otro")?getVal("rtInternationalExamsOther"):"",sponsor_company:getVal("rtSponsor"),birth_city:getVal("rtBirthCity"),years_in_birth_city:getVal("rtYearsCity")===""?null:Number(getVal("rtYearsCity")),still_lives_in_birth_city:$("rtStillLives").checked,
   researcher_languages:readSimpleLanguages("rtLanguages"),
   father:{nationality:getVal("fatherNationality"),mother_tongue:getVal("fatherMotherTongue"),other_languages:readParentLanguages("father")},
   mother:{nationality:getVal("motherNationality"),mother_tongue:getVal("motherMotherTongue"),other_languages:readParentLanguages("mother")},
