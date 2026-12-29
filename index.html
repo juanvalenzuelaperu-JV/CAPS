@@ -975,7 +975,8 @@ loginForm.addEventListener("submit", async event => {
     if(!startVaultSessionGuard())throw new Error("No se pudo iniciar la sesión de CAPS.");
     const adminUrl = new URL(location.href);
     adminUrl.searchParams.set("admin", "1");
-    // El portal administrativo reemplaza la vista actual en la misma pestaña.
+    // La navegación tras autenticar es intencional; evita el aviso beforeunload.
+    vaultClosing = true;
     location.replace(adminUrl.href);
   } catch (error) {
     message(loginMessage, error.message || "Unable to unlock CAPS.", true);
@@ -984,7 +985,7 @@ loginForm.addEventListener("submit", async event => {
   }
 });
 document.getElementById("refreshButton").addEventListener("click", async () => { await Promise.all([loadRecords(), loadModels()]); overlayRefreshPhonemes(); });
-document.getElementById("logoutButton").addEventListener("click", () => lockVault("The research vault is locked."));
+document.getElementById("logoutButton").addEventListener("click", async () => { await lockVault("The research vault is locked."); location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/"); });
 document.getElementById("recordSearch").addEventListener("input", renderRecords);
 
 /* ============================================================
