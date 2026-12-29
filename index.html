@@ -967,7 +967,7 @@ async function capsCloseSession(reason,redirect=true){
  try{localStorage.removeItem(CAPS_ACTIVITY_KEY);localStorage.removeItem(CAPS_SESSION_START_KEY);}catch(_){}
  if(redirect){
   const target=reason==="manual"?CAPS_HOME_URL:CAPS_HOME_URL+"?researcher=1&amp;session_closed="+encodeURIComponent(reason);
-  window.location.replace(target);
+  if(window.parent!==window)window.top.location.replace(target);else window.location.replace(target);
  }
 }
 function capsStartIdleGuard(session,notifyOnIdle=false){
