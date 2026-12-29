@@ -114,7 +114,6 @@ body.embedded #loginPanel .field.full{grid-column:1}
         <div class="field"><label for="rpEmail">Correo de la cuenta (no editable aquí)</label><input id="rpEmail" type="email" readonly></div>
         <div class="field"><label for="rpPhone">Teléfono</label><input id="rpPhone" type="tel" maxlength="40"></div>
       </div>
-      <div class="field"><label for="rpCertificates">Certificados internacionales (separados por coma)</label><input id="rpCertificates" maxlength="500"></div>
       <div class="actions"><button class="btn gold" id="savePersonalData" type="submit">ACTUALIZAR DATOS</button><button class="btn quiet" id="togglePersonalHistory" type="button">VER HISTORIAL</button></div>
       <div class="notice" id="personalNotice" role="status"></div>
     </form>
@@ -363,8 +362,7 @@ async function loadResearcherWorkspace(user){
 $("researcherPersonalForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("savePersonalData");b.disabled=true;notice("personalNotice","Guardando información y conservando la versión anterior en el historial…");
  try{
-  const certificates=getVal("rpCertificates").split(",").map(x=>x.trim()).filter(Boolean);
-  const patch={full_name:getVal("rpFullName"),birth_date:getVal("rpBirthDate"),nationality:getVal("rpNationality"),national_id:getVal("rpNationalId"),phone:getVal("rpPhone"),certificates,updated_at:new Date().toISOString()};
+  const patch={full_name:getVal("rpFullName"),birth_date:getVal("rpBirthDate"),nationality:getVal("rpNationality"),national_id:getVal("rpNationalId"),phone:getVal("rpPhone"),updated_at:new Date().toISOString()};
   const {data,error}=await supabase.from("caps_researcher_applications").update(patch).eq("id",researcherWorkspace.application.id).select("*").single();if(error)throw error;
   researcherWorkspace.application=data;fillPersonal(data,researcherWorkspace.account);setVal("rtName",data.full_name);setVal("rtNationality",researcherWorkspace.technical.nationality||data.nationality);
   await loadPersonalHistory();notice("personalNotice","Información actualizada. La versión anterior quedó guardada en el historial de Supabase.");
