@@ -324,7 +324,7 @@ async function renderVoiceSamples(samples){
   if(!error&&data?.signedUrl)audio.src=data.signedUrl;row.append(label,audio);host.appendChild(row);
  }
 }
-$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await supabase.auth.signOut();window.location.replace("investigadores.html");});
+$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await supabase.auth.signOut();window.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS");});
 
 
 async function initResearcherArea(){
