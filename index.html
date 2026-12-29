@@ -824,6 +824,22 @@ function renderResearcherApplications(items){
    const approve=document.createElement("button");approve.className="btn btn-gold";approve.type="button";approve.textContent="APROBAR Y ENVIAR CORREO";approve.addEventListener("click",async()=>{if(!confirm("¿Aprobar la solicitud de "+app.full_name+" y enviar una invitación a "+app.email+"?"))return;approve.disabled=true;try{await researcherAdminRequest("approve_application",{application_id:app.id});researcherAdminMessage("Invitación enviada a "+app.email+".");await loadResearcherApplications();}catch(err){researcherAdminMessage(err.message,true);approve.disabled=false;}});
    const reject=document.createElement("button");reject.className="btn btn-quiet";reject.type="button";reject.textContent="RECHAZAR";reject.addEventListener("click",async()=>{if(!confirm("¿Rechazar la solicitud de "+app.full_name+"?"))return;reject.disabled=true;try{await researcherAdminRequest("reject_application",{application_id:app.id});researcherAdminMessage("Solicitud rechazada.");await loadResearcherApplications();}catch(err){researcherAdminMessage(err.message,true);reject.disabled=false;}});
    actions.append(approve,reject);row.append(actions);
+  } else if(app.status==="invited"){
+   const actions=document.createElement("div");actions.className="researcher-admin-actions";
+   const correct=document.createElement("button");correct.className="btn btn-gold";correct.type="button";correct.textContent="CORREGIR CORREO Y REENVIAR ACTIVACIÓN";
+   correct.addEventListener("click",async()=>{
+    const nextEmail=prompt("Escribe el correo correcto del investigador:",app.email||"");if(nextEmail===null)return;
+    const normalized=nextEmail.trim().toLowerCase();if(!normalized){researcherAdminMessage("Debes escribir un correo válido.",true);return;}
+    if(!confirm("Se actualizará el correo de la solicitud y de la misma cuenta de Supabase Auth. Se conservará el historial y se enviará un nuevo enlace a "+normalized+". ¿Continuar?"))return;
+    correct.disabled=true;correct.textContent="ACTUALIZANDO…";
+    try{const result=await researcherAdminRequest("correct_application_email",{application_id:app.id,new_email:normalized});
+     researcherAdminMessage(result.email_sent?"Correo corregido. Enlace de activación enviado a "+normalized+".":(result.warning||"Correo corregido, pero no se pudo enviar el enlace."));
+     await loadResearcherApplications();
+    }catch(err){researcherAdminMessage(err.message,true);correct.disabled=false;correct.textContent="CORREGIR CORREO Y REENVIAR ACTIVACIÓN";}
+   });
+   const resend=document.createElement("button");resend.className="btn btn-quiet";resend.type="button";resend.textContent="REENVIAR ACTIVACIÓN";
+   resend.addEventListener("click",async()=>{if(!confirm("¿Enviar un nuevo enlace de activación a "+app.email+"?"))return;resend.disabled=true;try{await researcherAdminRequest("resend_activation",{application_id:app.id});researcherAdminMessage("Nuevo enlace de activación enviado a "+app.email+".");}catch(err){researcherAdminMessage(err.message,true);resend.disabled=false;}});
+   actions.append(correct,resend);row.append(actions);
   }
   host.append(row);
  });
