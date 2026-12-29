@@ -165,6 +165,8 @@ const $=id=>document.getElementById(id);
 /* CAPS · RELOJ INSTITUCIONAL Y SEGURIDAD DE SESIÓN */
 const CAPS_IDLE_LIMIT_MS=10*60*1000;
 const CAPS_ACTIVITY_KEY="caps_researcher_last_activity_official_v1";
+const CAPS_FORCE_LOGOUT_KEY="caps_researcher_force_logout";
+const CAPS_SESSION_START_KEY="caps_researcher_session_start";
 const CAPS_HOME_URL="https://juanvalenzuelaperu-jv.github.io/CAPS/";
 const CAPS_LOGIN_URL=CAPS_HOME_URL+"investigadores.html";
 let capsClockBaseMs=null,capsClockBaseMono=null,capsClockSyncing=false;
@@ -225,7 +227,7 @@ async function capsCloseSession(reason,redirect=true){
  capsClosing=true;
  capsStopIdleGuard();
  try{await supabase.auth.signOut({scope:"local"});}catch(error){console.warn("CAPS · Cierre local de sesión:",error);}
- try{localStorage.removeItem(CAPS_ACTIVITY_KEY);}catch(_){}
+ try{localStorage.removeItem(CAPS_ACTIVITY_KEY);localStorage.removeItem(CAPS_SESSION_START_KEY);}catch(_){}
  if(redirect){
   const target=reason==="manual"?CAPS_HOME_URL:CAPS_LOGIN_URL+"?session_closed="+encodeURIComponent(reason);
   window.location.replace(target);
@@ -279,6 +281,12 @@ supabase.auth.onAuthStateChange(event=>{
   capsClosing=true;capsStopIdleGuard();
   if(location.pathname.endsWith("area-investigador.html"))window.location.replace(CAPS_LOGIN_URL+"?session_closed=other_tab");
   else notice("loginNotice","Tu sesión de CAPS se cerró desde otra pestaña. Ingresa nuevamente.");
+ }
+});
+window.addEventListener("storage",event=>{
+ if(event.key===CAPS_FORCE_LOGOUT_KEY&&event.newValue&&event.newValue!==localStorage.getItem(CAPS_SESSION_START_KEY)&&capsAuthenticated&&!capsClosing){
+  if(location.pathname.endsWith("area-investigador.html"))capsCloseSession("refresh",true);
+  else capsCloseSession("refresh",false).then(()=>notice("loginNotice","La sesión se cerró porque se actualizó el portal CAPS. Ingresa nuevamente."));
  }
 });
 function notice(id,text,error=false){const n=$(id);if(!n)return;n.textContent=text;n.classList.toggle("error",!!error);}
@@ -444,6 +452,9 @@ async function initResearcherArea(){
  try{
   await capsStartInstitutionalClock();
   const {data:{session},error}=await supabase.auth.getSession();
+  const forceLogoutSignal=localStorage.getItem(CAPS_FORCE_LOGOUT_KEY);
+  const sessionStartSignal=localStorage.getItem(CAPS_SESSION_START_KEY);
+  if(session&&forceLogoutSignal&&forceLogoutSignal!==sessionStartSignal){await capsCloseSession("refresh",true);return;}
   if(session&&capsNavigationType==="reload"){
    await capsCloseSession("refresh",true);
    return;
