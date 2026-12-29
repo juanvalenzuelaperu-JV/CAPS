@@ -39,6 +39,10 @@
 /* En el iframe, recuperación y confirmación se gestionan exclusivamente como ventanas independientes del portal principal. */
 body.embedded #recoveryModal,body.embedded #recoveryConfirmModal{display:none!important}
 /* Embedded researcher credential dialog */
+body.researcher-authenticated .tabs,
+body.researcher-authenticated #loginPanel>h2,
+body.researcher-authenticated #loginPanel>.intro,
+body.researcher-authenticated #loginForm{display:none!important}
 body.embedded{min-height:0;background:transparent}
 body.embedded.researcher-authenticated .tabs,
 body.embedded.researcher-authenticated #loginPanel>h2,
