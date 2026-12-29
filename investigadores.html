@@ -85,7 +85,7 @@ body.embedded #loginPanel .field.full{grid-column:1}
 </head>
 <body>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.body.classList.add("embedded");</script>
-<header><div class="wrap head"><div class="brand"><div class="mark">CAPS</div><div><b>CAPS</b><small>Center for Applied Phonetics and Voice Spectrum Reading</small></div></div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end"><span style="font-size:11px;color:#9caec2;letter-spacing:.08em">HORA INSTITUCIONAL · <strong id="capsInstitutionalClock" style="color:#e8c77a;font-variant-numeric:tabular-nums">Sincronizando…</strong></span><a class="back" href="https://juanvalenzuelaperu-jv.github.io/CAPS/">Página principal ↗</a></div></div></header>
+<header><div class="wrap head"><div class="brand"><div class="mark">CAPS</div><div><b>CAPS</b><small>Center for Applied Phonetics and Voice Spectrum Reading</small></div></div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end"><span style="font-size:11px;color:#9caec2;letter-spacing:.08em">HORA INSTITUCIONAL · <strong id="capsInstitutionalClock" data-caps-institutional-clock style="color:#e8c77a;font-variant-numeric:tabular-nums">Sincronizando…</strong></span><a class="back" href="https://juanvalenzuelaperu-jv.github.io/CAPS/">Página principal ↗</a></div></div></header>
 <main class="wrap">
 <section class="hero"><div class="eyebrow">CAPS · RESEARCH COMMUNITY</div><h1>Portal de Investigadores</h1><p>Solicita tu incorporación a CAPS o ingresa con las credenciales que activaste mediante tu correo electrónico.</p></section>
 <section class="card">
@@ -94,7 +94,7 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <button class="tab" id="registerTab" type="button">REGISTRARSE</button>
 </div>
 <section class="panel active" id="loginPanel">
-<h2>Bienvenido</h2><p class="intro">Ingresa con el correo electrónico verificado y la contraseña que configuraste.</p><p class="small-note">Por seguridad, si actualizas esta página durante una sesión activa, tendrás que volver a ingresar.</p>
+<h2>Bienvenido</h2><p class="intro">Ingresa con el correo electrónico verificado y la contraseña que configuraste.</p><p class="small-note">Hora institucional CAPS · <strong data-caps-institutional-clock style="color:#e8c77a;font-variant-numeric:tabular-nums">Sincronizando…</strong> · Perú (America/Lima).</p><p class="small-note">Por seguridad, si actualizas esta página durante una sesión activa, tendrás que volver a ingresar.</p>
 <form id="loginForm"><div class="grid">
 <div class="field full"><label for="loginEmail">Correo electrónico</label><input id="loginEmail" type="email" autocomplete="username" required maxlength="180" placeholder="investigador@correo.com"></div>
 <div class="field full"><label for="loginPassword">Contraseña</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="128" placeholder="Tu contraseña"></div>
@@ -255,10 +255,9 @@ function capsInstitutionalNowMs(){
  return capsClockBaseMs+elapsed;
 }
 function capsRenderInstitutionalClock(){
- const node=$("capsInstitutionalClock");
- if(!node)return;
  const ms=capsInstitutionalNowMs();
- node.textContent=ms===null?"Sin sincronizar":new Date(ms).toLocaleString("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ const value=ms===null?"Sin sincronizar":new Date(ms).toLocaleString("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ document.querySelectorAll("[data-caps-institutional-clock]").forEach(node=>node.textContent=value);
 }
 async function capsStartInstitutionalClock(){
  await capsSyncInstitutionalClock();
