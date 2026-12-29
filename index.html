@@ -963,13 +963,8 @@ document.getElementById("refreshResearcherApplications").addEventListener("click
 
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const adminLaunchWindow = window.open("about:blank", "_blank");
-  if (!adminLaunchWindow) {
-    message(loginMessage, "Permite las ventanas emergentes para abrir el portal administrativo en una pestaña nueva.", true);
-    return;
-  }
   loginButton.disabled = true;
-  message(loginMessage, "Checking your access key...");
+  message(loginMessage, "Verificando la clave de acceso administrativo…");
   try {
     const result = await capsRequest("login", { password: passwordInput.value });
     if (!result.token) throw new Error("The server did not issue an access session.");
@@ -980,10 +975,9 @@ loginForm.addEventListener("submit", async event => {
     if(!startVaultSessionGuard())throw new Error("No se pudo iniciar la sesión de CAPS.");
     const adminUrl = new URL(location.href);
     adminUrl.searchParams.set("admin", "1");
-    adminLaunchWindow.location.replace(adminUrl.href);
-    closePortalModal(adminModal);
+    // El portal administrativo reemplaza la vista actual en la misma pestaña.
+    location.replace(adminUrl.href);
   } catch (error) {
-    adminLaunchWindow.close();
     message(loginMessage, error.message || "Unable to unlock CAPS.", true);
   } finally {
     loginButton.disabled = false;
@@ -2016,12 +2010,7 @@ function openPortalModal(modal){modal.hidden=false;document.body.classList.add("
 function closePortalModal(modal){modal.hidden=true;if(researcherModal.hidden&&adminModal.hidden)document.body.classList.remove("modal-open");}
 document.getElementById("researcherToggle").addEventListener("click",()=>openPortalModal(researcherModal));
 document.getElementById("adminToggle").addEventListener("click",()=>{
-  if(!workspace.classList.contains("hidden")){
-    const adminUrl=new URL(location.href);
-    adminUrl.searchParams.set("admin","1");
-    window.open(adminUrl.href,"_blank","noopener");
-    return;
-  }
+  if(!workspace.classList.contains("hidden"))return;
   openPortalModal(adminModal);
 });
 const recoveryEmailModal=document.getElementById("recoveryEmailModal");
