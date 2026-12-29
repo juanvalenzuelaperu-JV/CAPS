@@ -243,7 +243,7 @@ function capsStartIdleGuard(session,notifyOnIdle=false){
  capsLastActivityMono=performance.now()-elapsed;
  if(!previous||now===null)capsWriteActivity(true);
  const activity=()=>{if(capsAuthenticated)capsWriteActivity();};
- ["pointerdown","keydown","click","scroll","touchstart"].forEach(type=>document.addEventListener(type,activity,{passive:true}));
+ ["pointerdown","pointermove","keydown","click","scroll","touchstart"].forEach(type=>document.addEventListener(type,activity,{passive:true}));
  window.addEventListener("storage",event=>{
   if(event.key===CAPS_ACTIVITY_KEY&&event.newValue){
    capsLastActivityMono=performance.now();
