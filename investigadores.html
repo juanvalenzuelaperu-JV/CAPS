@@ -399,7 +399,9 @@ $("applicationForm").addEventListener("submit",async e=>{
   const certificates=[...$("certChoices").querySelectorAll("input:checked")].map(x=>x.value);const other=$("otherCertificate").value.trim();if(other)certificates.push("Otro: "+other);
   const birthDate=$("birth_date").value;const today=new Date();today.setHours(0,0,0,0);if(!birthDate||new Date(birthDate+"T00:00:00")>today)throw new Error("Ingresa una fecha de nacimiento válida.");
   const data={full_name:$("full_name").value.trim(),birth_date:birthDate,nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),certificates};
-  await api("submit_application",data);$("applicationForm").reset();notice("applicationNotice","Solicitud recibida correctamente. CAPS revisará tus datos. Si es aprobada, recibirás un correo para activar tu cuenta.");
+  const saved=await api("submit_application",data);
+  if(saved?.ok!==true||!saved?.id)throw new Error("Supabase no confirmó el guardado de tu solicitud. No cierres esta ventana; inténtalo nuevamente.");
+  $("applicationForm").reset();notice("applicationNotice","Solicitud guardada correctamente en Supabase. CAPS revisará tus datos. Si es aprobada, recibirás un correo para activar tu cuenta.");
   if(ownerToken)loadApplications();
  }catch(err){notice("applicationNotice",err.message,true);}finally{b.disabled=false;}
 });
