@@ -123,10 +123,6 @@ body.embedded #loginPanel .field.full{grid-column:1}
         <div class="field"><label for="rpNationalId">Número de identificación</label><input id="rpNationalId" required maxlength="40"></div>
         <div class="field"><label for="rpEmail">Correo de la cuenta (no editable aquí)</label><input id="rpEmail" type="email" readonly></div>
         <div class="field"><label for="rpPhone">Teléfono</label><input id="rpPhone" type="tel" maxlength="40"></div>
-        <div class="field"><label for="rpEducation">Grado de instrucción</label><select id="rpEducation"><option>Estudiante</option><option>Licenciado</option><option>Magíster</option><option>Doctorado</option></select></div>
-        <div class="field"><label for="rpMotherTongue">Lengua materna</label><select id="rpMotherTongue"><option>Español</option><option>Inglés</option></select></div>
-      </div>
-      <div class="group"><div class="group-title">OTROS IDIOMAS REGISTRADOS</div><div id="rpLanguages"></div><button class="btn quiet" id="rpAddLanguage" type="button">+ AGREGAR IDIOMA</button></div>
       <div class="field"><label for="rpCertificates">Certificados internacionales (separados por coma)</label><input id="rpCertificates" maxlength="500"></div>
       <div class="actions"><button class="btn gold" id="savePersonalData" type="submit">ACTUALIZAR DATOS</button><button class="btn quiet" id="togglePersonalHistory" type="button">VER HISTORIAL</button></div>
       <div class="notice" id="personalNotice" role="status"></div>
@@ -176,10 +172,6 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <div class="field"><label for="national_id">Número de identificación nacional</label><input id="national_id" required maxlength="40"></div>
 <div class="field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" required maxlength="180"></div>
 <div class="field"><label for="phone">Teléfono (incluye código de país)</label><input id="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+51 987 654 321"></div>
-<div class="field"><label for="education_level">Grado de instrucción</label><select id="education_level" required><option value="">Selecciona</option><option>Estudiante</option><option>Licenciado</option><option>Magíster</option><option>Doctorado</option></select></div>
-<div class="field"><label for="mother_tongue">Lengua materna</label><select id="mother_tongue" required><option value="">Selecciona</option><option>Español</option><option>Inglés</option></select></div>
-</div>
-<div class="group"><div class="group-title">CONOCIMIENTO EN OTROS IDIOMAS</div><div id="languages"><div class="language-row"><select aria-label="Idioma"><option value="">Selecciona idioma</option><option>Inglés</option><option>Francés</option><option>Portugués</option><option value="Otro">Otro</option></select><select aria-label="Nivel"><option value="">Nivel</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select><span></span></div></div><button type="button" class="btn quiet" id="addLanguage">+ AGREGAR OTRO IDIOMA</button></div>
 <div class="group"><div class="group-title">CERTIFICADOS INTERNACIONALES</div><div class="choice-row" id="certChoices">
 <label class="choice"><input type="checkbox" value="FCE"> FCE</label><label class="choice"><input type="checkbox" value="CAE"> CAE</label><label class="choice"><input type="checkbox" value="CPE"> CPE</label><label class="choice"><input type="checkbox" value="ECCE"> ECCE</label><label class="choice"><input type="checkbox" value="ECPE"> ECPE</label><label class="choice"><input type="checkbox" value="Ninguno" id="noCertificates"> Ninguno</label>
 </div><div class="field" style="margin-top:11px"><label for="otherCertificate">Otro certificado (opcional)</label><input id="otherCertificate" maxlength="160" placeholder="Especifica el certificado"></div></div>
@@ -239,10 +231,6 @@ function notifyEmbedHeight(){if(window.parent!==window){const active=document.qu
 $("loginTab").addEventListener("click",()=>{showPanel("login");notifyEmbedHeight();});
 $("registerTab").addEventListener("click",()=>{showPanel("register");notifyEmbedHeight();});
 function digits(v){return String(v||"").replace(/\D/g,"");}
-function languageData(){return [...$("languages").querySelectorAll(".language-row")].map(row=>{const s=row.querySelectorAll("select");return {language:s[0].value,level:s[1].value,other:s[0].value==="Otro"?(row.querySelector("input")?.value||"").trim():""};}).filter(x=>x.language&&x.level&&(x.language!=="Otro"||x.other));}
-function addOtherLanguage(row,select){let input=row.querySelector("input");if(select.value==="Otro"&&!input){input=document.createElement("input");input.placeholder="Especifica el idioma";input.maxLength=80;input.style.gridColumn="1/-1";row.appendChild(input);}else if(select.value!=="Otro"&&input)input.remove();}
-$("addLanguage").addEventListener("click",()=>{const row=document.createElement("div");row.className="language-row";row.innerHTML='<select aria-label="Idioma"><option value="">Selecciona idioma</option><option>Inglés</option><option>Francés</option><option>Portugués</option><option value="Otro">Otro</option></select><select aria-label="Nivel"><option value="">Nivel</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select><button type="button" class="btn danger remove">QUITAR</button>';row.querySelector(".remove").addEventListener("click",()=>row.remove());row.querySelector("select").addEventListener("change",e=>addOtherLanguage(row,e.target));$("languages").appendChild(row);});
-$("languages").querySelector("select").addEventListener("change",e=>addOtherLanguage(e.target.closest(".language-row"),e.target));
 $("noCertificates").addEventListener("change",e=>{if(e.target.checked)$("certChoices").querySelectorAll('input:not(#noCertificates)').forEach(x=>x.checked=false);});
 $("certChoices").querySelectorAll('input:not(#noCertificates)').forEach(x=>x.addEventListener("change",()=>{if(x.checked)$("noCertificates").checked=false;}));
 
@@ -251,9 +239,8 @@ $("applicationForm").addEventListener("submit",async e=>{
  try{
   const certificates=[...$("certChoices").querySelectorAll("input:checked")].map(x=>x.value);const other=$("otherCertificate").value.trim();if(other)certificates.push("Otro: "+other);
   const birthDate=$("birth_date").value;const today=new Date();today.setHours(0,0,0,0);if(!birthDate||new Date(birthDate+"T00:00:00")>today)throw new Error("Ingresa una fecha de nacimiento válida.");
-  const data={full_name:$("full_name").value.trim(),birth_date:birthDate,nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),education_level:$("education_level").value,mother_tongue:$("mother_tongue").value,other_languages:languageData(),certificates};
-  await api("submit_application",data);$("applicationForm").reset();$("languages").innerHTML='<div class="language-row"><select aria-label="Idioma"><option value="">Selecciona idioma</option><option>Inglés</option><option>Francés</option><option>Portugués</option><option value="Otro">Otro</option></select><select aria-label="Nivel"><option value="">Nivel</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select><span></span></div>';$("languages").querySelector("select").addEventListener("change",e=>addOtherLanguage(e.target.closest(".language-row"),e.target));
-  notice("applicationNotice","Solicitud recibida correctamente. CAPS revisará tus datos. Si es aprobada, recibirás un correo para activar tu cuenta.");
+  const data={full_name:$("full_name").value.trim(),birth_date:birthDate,nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),certificates};
+  await api("submit_application",data);$("applicationForm").reset();notice("applicationNotice","Solicitud recibida correctamente. CAPS revisará tus datos. Si es aprobada, recibirás un correo para activar tu cuenta.");
   if(ownerToken)loadApplications();
  }catch(err){notice("applicationNotice",err.message,true);}finally{b.disabled=false;}
 });
@@ -431,12 +418,9 @@ function readParentLanguages(parent){
  return [...$(parent+"Languages").querySelectorAll(".parent-language-row")].map(row=>{const s=row.querySelectorAll("select");return {language:row.querySelector("input").value.trim(),habla:s[0].value,escritura:s[1].value,escucha:s[2].value};}).filter(x=>x.language);
 }
 document.querySelectorAll("[data-parent-add]").forEach(b=>b.addEventListener("click",()=>addParentLanguage(b.dataset.parentAdd)));
-$("rpAddLanguage").addEventListener("click",()=>addSimpleLanguage("rpLanguages"));
 $("rtAddLanguage").addEventListener("click",()=>addSimpleLanguage("rtLanguages"));
-function renderPersonalLanguages(items){$("rpLanguages").replaceChildren();(items?.length?items:[{}]).forEach(x=>addSimpleLanguage("rpLanguages",x));}
 function fillPersonal(app,account){
- setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);setVal("rpEducation",app.education_level);setVal("rpMotherTongue",app.mother_tongue);setVal("rpCertificates",(app.certificates||[]).join(", "));
- renderPersonalLanguages(app.other_languages||[]);
+ setVal("rpFullName",app.full_name);setVal("rpBirthDate",app.birth_date);setVal("rpNationality",app.nationality);setVal("rpNationalId",app.national_id);setVal("rpEmail",account.email||app.email);setVal("rpPhone",app.phone);setVal("rpCertificates",(app.certificates||[]).join(", "));
  $("workspaceIdentity").textContent=app.full_name+" · "+(account.email||app.email);
  $("workspaceCode").textContent=account.researcher_code||"PENDIENTE";
  setVal("rtCode",account.researcher_code||"");setVal("rtName",app.full_name);setVal("rtNationality",app.nationality);
@@ -466,7 +450,7 @@ $("researcherPersonalForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("savePersonalData");b.disabled=true;notice("personalNotice","Guardando información y conservando la versión anterior en el historial…");
  try{
   const certificates=getVal("rpCertificates").split(",").map(x=>x.trim()).filter(Boolean);
-  const patch={full_name:getVal("rpFullName"),birth_date:getVal("rpBirthDate"),nationality:getVal("rpNationality"),national_id:getVal("rpNationalId"),phone:getVal("rpPhone"),education_level:getVal("rpEducation"),mother_tongue:getVal("rpMotherTongue"),other_languages:readSimpleLanguages("rpLanguages"),certificates,updated_at:new Date().toISOString()};
+  const patch={full_name:getVal("rpFullName"),birth_date:getVal("rpBirthDate"),nationality:getVal("rpNationality"),national_id:getVal("rpNationalId"),phone:getVal("rpPhone"),certificates,updated_at:new Date().toISOString()};
   const {data,error}=await supabase.from("caps_researcher_applications").update(patch).eq("id",researcherWorkspace.application.id).select("*").single();if(error)throw error;
   researcherWorkspace.application=data;fillPersonal(data,researcherWorkspace.account);setVal("rtName",data.full_name);setVal("rtNationality",researcherWorkspace.technical.nationality||data.nationality);
   await loadPersonalHistory();notice("personalNotice","Información actualizada. La versión anterior quedó guardada en el historial de Supabase.");
