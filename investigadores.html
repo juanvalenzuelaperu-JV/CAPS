@@ -335,7 +335,7 @@ $("togglePersonalHistory").addEventListener("click",async()=>{const box=$("perso
 function fillTechnical(t){
  setVal("rtNationality",t.nationality||researcherWorkspace.application?.nationality||"");setVal("rtSponsor",t.sponsor_company);setVal("rtBirthCity",t.birth_city);setVal("rtYearsCity",t.years_in_birth_city);
  $("rtStillLives").checked=!!t.still_lives_in_birth_city;
- $("rtLanguages").replaceChildren();(t.researcher_languages||[]).forEach(x=>addSimpleLanguage("rtLanguages",x));
+ $("rtLanguages").replaceChildren();(t.researcher_languages?.length?t.researcher_languages:(researcherWorkspace.application?.other_languages||[])).forEach(x=>addSimpleLanguage("rtLanguages",x));
  ["father","mother"].forEach(parent=>{
   const obj=t[parent]||{};setVal(parent+"Nationality",obj.nationality);setVal(parent+"MotherTongue",obj.mother_tongue);
   $(parent+"Languages").replaceChildren();(obj.other_languages||[]).forEach(x=>addParentLanguage(parent,x));
@@ -365,10 +365,10 @@ $("researcherTechnicalForm").addEventListener("submit",async e=>{
 function updateVoiceModel(){
  const app=researcherWorkspace.application||{};
  const t=collectTechnical();
- const name=app.full_name||"the researcher",city=t.birth_city||"my hometown",nation=t.nationality||app.nationality||"my country",mother=t.mother?.mother_tongue||app.mother_tongue||"my first language";
+ const name=app.full_name||"the researcher",city=t.birth_city||"my hometown",nation=t.nationality||app.nationality||"my country",mother=app.mother_tongue||"my first language";
  const langs=(t.researcher_languages||[]).map(x=>x.other||x.language).join(", ")||"other languages";
  const years=t.years_in_birth_city!==null&&t.years_in_birth_city!==undefined&&t.years_in_birth_city!==""?t.years_in_birth_city+" years":"many years";
- $("voiceReadingText").textContent="Hello. My name is "+name+". I am a researcher at CAPS. I was born in "+city+", "+nation+". My first language is "+mother+". I have lived in "+city+" for "+years+". I have also been exposed to "+langs+". I am interested in phonetics, speech, and voice research. Thank you.";
+ $("voiceReadingText").textContent="Hello. My name is "+name+". I am a researcher at CAPS. I was born in "+city+", "+nation+". My first language is "+mother+". I have lived in "+city+" for "+years+(t.still_lives_in_birth_city?", and I still live there.":".")+" I have also been exposed to "+langs+". I am interested in phonetics, speech, and voice research. Thank you.";
 }
 $("refreshVoiceText").addEventListener("click",updateVoiceModel);
 ["rtBirthCity","rtYearsCity","rtNationality"].forEach(id=>$(id).addEventListener("input",updateVoiceModel));
