@@ -288,6 +288,10 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$(
 });
 
 function openRecoveryModal(){
+ if(window.parent!==window){
+  window.parent.postMessage({type:"caps-recovery-open",email:$("loginEmail").value.trim()},location.origin);
+  return;
+ }
  $("recoveryEmail").value=$("loginEmail").value.trim();
  $("recoveryNotice").textContent="";
  $("sendRecovery").disabled=false;
@@ -306,23 +310,43 @@ $("forgotPassword").addEventListener("click",openRecoveryModal);
 $("closeRecoveryModal").addEventListener("click",closeRecoveryModal);
 $("cancelRecovery").addEventListener("click",closeRecoveryModal);
 $("recoveryModal").addEventListener("click",e=>{if(e.target===$("recoveryModal"))closeRecoveryModal();});
+async function sendRecoveryEmail(email){
+ try{
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:PAGE_URL});
+  if(error)throw error;
+  if(window.parent!==window){
+   window.parent.postMessage({type:"caps-recovery-result",ok:true},location.origin);
+  }else{
+   closeRecoveryModal();
+   $("recoveryConfirmModal").classList.add("open");
+   $("recoveryConfirmModal").setAttribute("aria-hidden","false");
+   $("acceptRecovery").focus();
+  }
+ }catch(err){
+  if(window.parent!==window){
+   window.parent.postMessage({type:"caps-recovery-result",ok:false,error:err.message||"No se pudo enviar la solicitud. Inténtalo nuevamente."},location.origin);
+  }else{
+   $("recoveryNotice").textContent=err.message||"No se pudo enviar la solicitud. Inténtalo nuevamente.";
+   $("recoveryNotice").classList.add("error");
+   $("sendRecovery").disabled=false;
+  }
+ }
+}
 $("recoveryForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const email=$("recoveryEmail").value.trim();
  if(!email||!$("recoveryEmail").checkValidity()){$("recoveryEmail").reportValidity();return;}
- const button=$("sendRecovery");button.disabled=true;$("recoveryNotice").textContent="Enviando solicitud…";$("recoveryNotice").classList.remove("error");
- try{
-  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:PAGE_URL});
-  if(error)throw error;
-  closeRecoveryModal();
-  $("recoveryConfirmModal").classList.add("open");
-  $("recoveryConfirmModal").setAttribute("aria-hidden","false");
-  $("acceptRecovery").focus();
- }catch(err){
-  $("recoveryNotice").textContent=err.message||"No se pudo enviar la solicitud. Inténtalo nuevamente.";
-  $("recoveryNotice").classList.add("error");
-  button.disabled=false;
+ $("sendRecovery").disabled=true;
+ await sendRecoveryEmail(email);
+});
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=="caps-recovery-submit")return;
+ const email=String(event.data.email||"").trim();
+ if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){
+  window.parent.postMessage({type:"caps-recovery-result",ok:false,error:"Escribe un correo electrónico válido."},location.origin);
+  return;
  }
+ sendRecoveryEmail(email);
 });
 $("acceptRecovery").addEventListener("click",closeRecoveryConfirm);
 document.addEventListener("keydown",e=>{
