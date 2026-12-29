@@ -54,7 +54,14 @@ body.embedded #loginPanel .grid{grid-template-columns:1fr}
 body.embedded #loginPanel .field.full{grid-column:1}
 @media(max-width:620px){body.embedded .card{padding:16px 13px 13px}}
 
-/* Password recovery dialogs */
+
+/* Password visibility controls */
+.password-input-wrap{position:relative;display:flex;align-items:center}
+.password-input-wrap input{width:100%;padding-right:45px!important}
+.password-visibility{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font-size:17px}
+.password-visibility:hover{color:var(--gold);background:rgba(255,255,255,.06)}
+.password-visibility:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+\n/* Password recovery dialogs */
 .recovery-modal{position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
 .recovery-modal.open{display:flex}
 .recovery-dialog{width:min(390px,100%);padding:21px;background:linear-gradient(145deg,#142a42,#0f2035);border:1px solid rgba(217,182,107,.55);border-radius:12px;box-shadow:0 22px 75px rgba(0,0,0,.55)}
@@ -181,8 +188,8 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <section class="panel" id="passwordPanel">
 <h2>Configura tu contraseña</h2><p class="intro" id="passwordIntro">Tu correo ha sido verificado. Crea una contraseña personal para acceder al Portal de Investigadores.</p>
 <form id="passwordForm"><div class="grid">
-<div class="field full"><label for="newPassword">Nueva contraseña</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
-<div class="field full"><label for="confirmPassword">Confirmar contraseña</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+<div class="field full"><label for="newPassword">Nueva contraseña</label><div class="password-input-wrap"><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button class="password-visibility" type="button" data-toggle-password="newPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">◉</button></div></div>
+<div class="field full"><label for="confirmPassword">Confirmar contraseña</label><div class="password-input-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button class="password-visibility" type="button" data-toggle-password="confirmPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">◉</button></div></div>
 </div><div class="actions"><button class="btn gold" type="submit" id="savePassword">GUARDAR CONTRASEÑA</button></div><div class="notice" id="passwordNotice" role="status"></div></form>
 </section>
 <div class="admin" id="adminPanel" hidden><div class="admin-head"><div><h3>Gestión administrativa · Solicitudes</h3><p class="small-note">Panel protegido por la sesión maestra de CAPS.</p></div><button class="btn quiet" id="reloadApplications" type="button">ACTUALIZAR</button></div><div class="application-list" id="applicationList"><p class="small-note">Cargando solicitudes…</p></div><div class="notice" id="adminNotice"></div></div>
@@ -295,9 +302,15 @@ function closeRecoveryModal(){
 function closeRecoveryConfirm(){
  $("recoveryConfirmModal").classList.remove("open");
  $("recoveryConfirmModal").setAttribute("aria-hidden","true");
+ closeRecoveryModal();
  $("loginEmail").value=$("recoveryEmail").value.trim();
  $("loginPassword").value="";
  $("loginNotice").textContent="";
+ $("loginForm").reset();
+ $("loginEmail").value=$("recoveryEmail").value.trim();
+ showPanel("login");
+ notifyEmbedHeight();
+ $("loginEmail").focus();
 }
 $("forgotPassword").addEventListener("click",openRecoveryModal);
 $("closeRecoveryModal").addEventListener("click",closeRecoveryModal);
@@ -326,6 +339,17 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&$("recoveryModal").classList.contains("open"))closeRecoveryModal();
 });
 
+document.querySelectorAll("[data-toggle-password]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  const input=$(button.dataset.togglePassword);
+  const showing=input.type==="password";
+  input.type=showing?"text":"password";
+  button.textContent=showing?"⊘":"◉";
+  button.setAttribute("aria-label",showing?"Ocultar contraseña":"Mostrar contraseña");
+  button.setAttribute("title",showing?"Ocultar contraseña":"Mostrar contraseña");
+  button.setAttribute("aria-pressed",String(showing));
+ });
+});
 $("passwordForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value;if(password.length<8){notice("passwordNotice","La contraseña debe tener al menos 8 caracteres.",true);return;}if(password!==$("confirmPassword").value){notice("passwordNotice","Las contraseñas no coinciden.",true);return;}const b=$("savePassword");b.disabled=true;try{
  const {data,error}=await supabase.auth.updateUser({password});if(error)throw error;
  const token=data.user?((await supabase.auth.getSession()).data.session?.access_token||""):"";if(!token)throw new Error("La sesión de activación expiró. Abre nuevamente el enlace recibido por correo.");
