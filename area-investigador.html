@@ -31,6 +31,16 @@
 .exam-option:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .exam-other{margin-top:9px;max-width:420px}
 .researcher-panel .field{margin:3px 0}.researcher-panel .field input[readonly]{opacity:.75;color:#c4d0dd}
+.technical-stepper{margin:4px 0 17px}.technical-step-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.technical-step-tab{min-width:0;display:flex;align-items:center;gap:8px;padding:10px 9px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.025);color:var(--muted);text-align:left;cursor:pointer}
+.technical-step-tab .step-letter{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;font-size:10px;font-weight:900}
+.technical-step-tab strong{display:block;font-size:9px;line-height:1.3;letter-spacing:.3px}.technical-step-tab small{display:block;margin-top:2px;font-size:8px;color:var(--muted);line-height:1.3}
+.technical-step-tab.active{border-color:var(--gold);background:rgba(217,182,107,.12);color:var(--gold)}.technical-step-tab.active .step-letter{border-color:var(--gold);background:rgba(217,182,107,.16)}.technical-step-tab.completed .step-letter{border-color:var(--green);color:var(--green)}
+.technical-progress{height:3px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}.technical-progress span{display:block;width:25%;height:100%;background:var(--gold);transition:width .2s ease}
+.technical-step{display:none}.technical-step.active{display:block;animation:technicalStepIn .18s ease}@keyframes technicalStepIn{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.technical-step-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:17px 0 4px;padding-top:13px;border-top:1px solid var(--line)}.technical-step-actions .btn{min-width:112px}.technical-step-counter{font-size:9px;color:var(--muted);text-align:center}
+@media(max-width:620px){.technical-step-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.technical-step-tab{padding:8px}.technical-step-tab strong{font-size:8px}.technical-step-tab small{font-size:7px}.technical-step-actions .btn{min-width:0;flex:1;padding:10px 8px}}
+
 .history-box{margin-top:18px;padding:13px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.12)}.history-box h4{font-size:12px;color:var(--gold);margin:0}
 .history-entry{padding:10px 0;border-bottom:1px solid var(--line)}.history-entry:last-child{border-bottom:0}.history-entry strong{font-size:10px}.history-entry small{display:block;color:var(--muted);font-size:9px}.history-entry p{font-size:10px;color:#dce6f1;margin:4px 0 0}
 .parent-card{border:1px solid var(--line);border-radius:7px;padding:12px;margin-top:10px}.parent-card h4{font-size:10px;color:var(--gold);letter-spacing:1px;margin:0 0 10px}
@@ -132,6 +142,15 @@ body.embedded #loginPanel .field.full{grid-column:1}
   <section class="researcher-panel" id="researcherPanelTechnical">
     <div class="workspace-section-head"><div><h3>Ficha técnica</h3><p>Antecedentes personales, geográficos y lingüísticos del investigador y sus padres.</p></div><span class="sync-state">REGISTRO INDIVIDUAL</span></div>
     <form id="researcherTechnicalForm">
+      <div class="technical-stepper" aria-label="Navegación de ficha técnica">
+        <div class="technical-step-nav" role="tablist" aria-label="Secciones de la ficha técnica">
+          <button class="technical-step-tab active" type="button" data-technical-step="0" role="tab" aria-selected="true"><span class="step-letter">A</span><span><strong>Identificación</strong><small>Datos del investigador</small></span></button>
+          <button class="technical-step-tab" type="button" data-technical-step="1" role="tab" aria-selected="false"><span class="step-letter">B</span><span><strong>Otros idiomas</strong><small>Exposición lingüística</small></span></button>
+          <button class="technical-step-tab" type="button" data-technical-step="2" role="tab" aria-selected="false"><span class="step-letter">C</span><span><strong>Tutores</strong><small>Antecedentes lingüísticos</small></span></button>
+          <button class="technical-step-tab" type="button" data-technical-step="3" role="tab" aria-selected="false"><span class="step-letter">D</span><span><strong>Prueba de voz</strong><small>Muestra personal</small></span></button>
+        </div><div class="technical-progress" aria-hidden="true"><span id="technicalProgressFill"></span></div>
+      </div>
+      <div class="technical-step active" data-technical-panel="0">
       <div class="group"><div class="group-title">A. IDENTIFICACIÓN DEL INVESTIGADOR</div>
         <div class="grid">
           <div class="field"><label for="rtCode">Código de investigador</label><input id="rtCode" readonly></div>
@@ -143,20 +162,33 @@ body.embedded #loginPanel .field.full{grid-column:1}
           <label class="choice field full"><input id="rtStillLives" type="checkbox"> Actualmente sigo viviendo en esa ciudad</label>
         </div>
       </div>
+      </div>
+      <div class="technical-step" data-technical-panel="1">
       <div class="group"><div class="group-title">B. EXPOSICIÓN DEL INVESTIGADOR A OTROS IDIOMAS</div><div class="field full" style="margin:4px 0 18px;padding:12px;border:1px solid var(--line);border-radius:7px;background:rgba(217,182,107,.055)"><label style="display:block;color:var(--gold);font-weight:800;margin-bottom:8px;text-transform:none;letter-spacing:0;font-size:11px">Exámenes internacionales</label><div class="exam-options" id="rtInternationalExams" role="group" aria-label="Exámenes internacionales"><button class="exam-option" type="button" data-exam="FCE" aria-pressed="false">FCE</button><button class="exam-option" type="button" data-exam="CAE" aria-pressed="false">CAE</button><button class="exam-option" type="button" data-exam="CPE" aria-pressed="false">CPE</button><button class="exam-option" type="button" data-exam="ECCE" aria-pressed="false">ECCE</button><button class="exam-option" type="button" data-exam="ECPE" aria-pressed="false">ECPE</button><button class="exam-option" type="button" data-exam="Otro" aria-pressed="false">Otro</button></div><div class="exam-other" id="rtInternationalExamsOtherWrap" hidden><input id="rtInternationalExamsOther" type="text" maxlength="180" placeholder="Especifica el examen internacional" aria-label="Especifica el examen internacional"></div></div><div id="rtLanguages"></div><button class="btn quiet" id="rtAddLanguage" type="button">+ AGREGAR OTRO IDIOMA</button></div>
+      </div>
+      <div class="technical-step" data-technical-panel="2">
       <div class="group"><div class="group-title">C. ANTECEDENTES LINGÜÍSTICOS DE TUTORES</div>
         <div class="parent-card"><h4>PADRE</h4><div class="grid"><div class="field"><label for="fatherNationality">Nacionalidad</label><input id="fatherNationality" maxlength="100"></div><div class="field"><label for="fatherMotherTongue">Idioma materno</label><input id="fatherMotherTongue" maxlength="100"></div></div><div id="fatherLanguages"></div><button class="btn quiet" type="button" data-parent-add="father">Expuesto a otro idioma</button></div>
         <div class="parent-card"><h4>MADRE</h4><div class="grid"><div class="field"><label for="motherNationality">Nacionalidad</label><input id="motherNationality" maxlength="100"></div><div class="field"><label for="motherMotherTongue">Idioma materno</label><input id="motherMotherTongue" maxlength="100"></div></div><div id="motherLanguages"></div><button class="btn quiet" type="button" data-parent-add="mother">Expuesto a otro idioma</button></div>
         <div class="parent-card"><h4>OTRO TUTOR</h4><div class="grid"><div class="field"><label for="otherTutorNationality">Nacionalidad</label><input id="otherTutorNationality" maxlength="100"></div><div class="field"><label for="otherTutorMotherTongue">Idioma materno</label><input id="otherTutorMotherTongue" maxlength="100"></div></div><div id="otherTutorLanguages"></div><button class="btn quiet" type="button" data-parent-add="otherTutor">Expuesto a otro idioma</button></div>
       </div>
-      <div class="actions"><button class="btn gold" id="saveTechnicalData" type="submit">GUARDAR FICHA TÉCNICA</button></div><div class="notice" id="technicalNotice" role="status"></div>
-    </form>
+      </div>
+      <div class="technical-step" data-technical-panel="3">
     <div class="group voice-test"><div class="group-title">D. PRUEBA DE VOZ · PERSONAL INFORMATION</div>
       <p class="small-note">Lee en inglés el modelo generado con tus datos. Puedes grabar tu lectura y guardar la muestra privada en CAPS.</p>
       <blockquote id="voiceReadingText">Hello. My name is the researcher. I am a researcher at CAPS. I was born in my hometown. My first language is my mother tongue. I am interested in phonetics, speech, and voice research. Thank you.</blockquote>
       <div class="voice-controls"><button class="btn quiet" id="refreshVoiceText" type="button">GENERAR MODELO</button><button class="btn gold" id="startVoiceRecord" type="button">INICIAR GRABACIÓN</button><button class="btn danger" id="stopVoiceRecord" type="button" disabled>DETENER Y GUARDAR</button></div>
       <div class="notice" id="voiceNotice" role="status"></div><div id="voiceSamplesList" class="voice-samples"></div>
     </div>
+      </div>
+      <div class="technical-step-actions">
+        <button class="btn quiet" id="technicalStepPrevious" type="button" disabled>← ANTERIOR</button>
+        <span class="technical-step-counter" id="technicalStepCounter">SECCIÓN A · 1 DE 4</span>
+        <button class="btn gold" id="technicalStepNext" type="button">SIGUIENTE →</button>
+        <button class="btn gold" id="saveTechnicalData" type="submit" hidden>GUARDAR FICHA TÉCNICA</button>
+      </div>
+      <div class="notice" id="technicalNotice" role="status"></div>
+    </form>
   </section>
   <section class="researcher-panel placeholder-panel" id="researcherPanelTab3"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 3</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section><section class="researcher-panel placeholder-panel" id="researcherPanelTab4"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 4</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section><section class="researcher-panel placeholder-panel" id="researcherPanelTab5"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 5</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section><section class="researcher-panel placeholder-panel" id="researcherPanelTab6"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 6</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section><section class="researcher-panel placeholder-panel" id="researcherPanelTab7"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 7</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section><section class="researcher-panel placeholder-panel" id="researcherPanelTab8"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 8</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section><section class="researcher-panel placeholder-panel" id="researcherPanelTab9"><div><span class="eyebrow">CAPS · WORKSPACE</span><h3>Tab 9</h3><p>Espacio reservado para desarrollar esta sección en una siguiente etapa.</p></div></section>
   <div class="workspace-footer"><span>Tu espacio de investigación es privado y está vinculado a tu cuenta CAPS.</span><button class="btn quiet" id="signOutButton" type="button">CERRAR SESIÓN</button></div>
@@ -304,6 +336,27 @@ const researcherWorkspace={user:null,application:null,account:null,technical:{},
 function safeText(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setVal(id,v){if($(id))$(id).value=v??"";}
 function getVal(id){return $(id)?.value?.trim()||"";}
+let activeTechnicalStep=0;
+function showTechnicalStep(index){
+ const total=4;activeTechnicalStep=Math.max(0,Math.min(total-1,index));
+ document.querySelectorAll("[data-technical-panel]").forEach(panel=>{
+  const active=Number(panel.dataset.technicalPanel)===activeTechnicalStep;
+  panel.classList.toggle("active",active);panel.hidden=!active;
+ });
+ document.querySelectorAll("[data-technical-step]").forEach(tab=>{
+  const n=Number(tab.dataset.technicalStep),active=n===activeTechnicalStep;
+  tab.classList.toggle("active",active);tab.classList.toggle("completed",n<activeTechnicalStep);tab.setAttribute("aria-selected",String(active));
+ });
+ $("technicalProgressFill").style.width=((activeTechnicalStep+1)/total*100)+"%";
+ $("technicalStepCounter").textContent="SECCIÓN "+["A","B","C","D"][activeTechnicalStep]+" · "+(activeTechnicalStep+1)+" DE "+total;
+ $("technicalStepPrevious").disabled=activeTechnicalStep===0;
+ $("technicalStepNext").hidden=activeTechnicalStep===total-1;
+ $("saveTechnicalData").hidden=activeTechnicalStep!==total-1;
+ notifyEmbedHeight();
+}
+document.querySelectorAll("[data-technical-step]").forEach(tab=>tab.addEventListener("click",()=>showTechnicalStep(Number(tab.dataset.technicalStep))));
+$("technicalStepPrevious").addEventListener("click",()=>showTechnicalStep(activeTechnicalStep-1));
+$("technicalStepNext").addEventListener("click",()=>showTechnicalStep(activeTechnicalStep+1));
 function selectTab(tab){
  document.querySelectorAll(".researcher-tab").forEach(b=>b.classList.toggle("active",b.dataset.rTab===tab));
  document.querySelectorAll(".researcher-panel").forEach(p=>p.classList.remove("active"));
@@ -385,6 +438,7 @@ $("researcherPersonalForm").addEventListener("submit",async e=>{
 });
 $("togglePersonalHistory").addEventListener("click",async()=>{const box=$("personalHistory");box.hidden=!box.hidden;if(!box.hidden){try{await loadPersonalHistory();}catch(e){notice("personalNotice",e.message,true);}}});
 function fillTechnical(t){
+ showTechnicalStep(0);
  setVal("rtNationality",t.nationality||researcherWorkspace.application?.nationality||"");setVal("rtSponsor",t.sponsor_company);setVal("rtBirthCity",t.birth_city);setVal("rtYearsCity",t.years_in_birth_city);
  const selectedExams=Array.isArray(t.international_exams)?t.international_exams:[];
  document.querySelectorAll("#rtInternationalExams [data-exam]").forEach(button=>button.setAttribute("aria-pressed",String(selectedExams.includes(button.dataset.exam))));
