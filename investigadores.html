@@ -453,6 +453,7 @@ $("loginForm").addEventListener("submit",async e=>{
   localStorage.setItem(CAPS_SESSION_START_KEY,localStorage.getItem(CAPS_FORCE_LOGOUT_KEY)||"");
   localStorage.removeItem(CAPS_ACTIVITY_KEY);
   $("loginNotice").textContent="Acceso verificado. Abriendo tu área privada…";
+  capsClosing=true; // La navegación tras autenticar es intencional; evita el aviso beforeunload.
   window.top.location.replace(CAPS_HOME_URL+"area-investigador.html?v=20261229-02");
  }catch(err){
   capsClosing=true;capsStopIdleGuard();
@@ -709,7 +710,7 @@ async function renderVoiceSamples(samples){
   if(!error&&data?.signedUrl)audio.src=data.signedUrl;row.append(label,audio);host.appendChild(row);
  }
 }
-$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await capsCloseSession("manual",false);$("signedInPanel").hidden=true;document.body.classList.remove("researcher-authenticated");$("loginForm").reset();notice("loginNotice","Sesión cerrada.");showPanel("login");notifyEmbedHeight();});
+$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await capsCloseSession("manual",true);});
 
 async function init(){
  notifyEmbedHeight();
