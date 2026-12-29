@@ -2780,5 +2780,18 @@ if(new URLSearchParams(location.search).get("admin")==="1"){
   openPortalModal(adminModal);
 }
 </script>
-\n<script>\n(function(){\n const source=document.getElementById("researcherPortalSource");\n const frame=document.querySelector(".researcher-frame");\n if(!source||!frame)return;\n const hashInit='<script>location.hash='+JSON.stringify(location.hash)+';<\\/script>';\n frame.srcdoc=source.value.replace('<script type="module">',hashInit+'\\n<script type="module">');\n const params=new URLSearchParams(location.search);\n const authFlow=new URLSearchParams(location.hash.slice(1)).get("type");\n if(params.get("researcher")==="1"||["invite","recovery","signup"].includes(authFlow))document.getElementById("researcherToggle")?.click();\n})();\n</script>\n</body>
+
+<script>
+(function(){
+ const source=document.getElementById("researcherPortalSource");
+ const frame=document.querySelector(".researcher-frame");
+ if(!source||!frame)return;
+ const hashInit='<script>location.hash='+JSON.stringify(location.hash)+';<\/script>';
+ frame.srcdoc=source.value.replace('<script type="module">',hashInit+'\n<script type="module">');
+ const params=new URLSearchParams(location.search);
+ const authFlow=new URLSearchParams(location.hash.slice(1)).get("type");
+ if(params.get("researcher")==="1"||["invite","recovery","signup"].includes(authFlow))document.getElementById("researcherToggle")?.click();
+})();
+</script>
+</body>
 </html>
