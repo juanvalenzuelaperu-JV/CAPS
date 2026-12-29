@@ -183,7 +183,7 @@ const $=id=>document.getElementById(id);
 function notice(id,text,error=false){const n=$(id);n.textContent=text;n.classList.toggle("error",!!error);}
 async function api(action,data={},token=""){const headers={"Content-Type":"application/json","apikey":KEY};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API,{method:"POST",headers,body:JSON.stringify({action,...data})});const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||"No se pudo completar la operación.");return out;}
 function showPanel(name){["login","register","password"].forEach(x=>{$(x+"Panel").classList.toggle("active",x===name);});$("loginTab").classList.toggle("active",name==="login");$("registerTab").classList.toggle("active",name==="register");}
-function notifyEmbedHeight(){if(window.parent!==window){const heights={login:390,register:790,password:440};window.parent.postMessage({type:"caps-researcher-embed-height",height:heights[document.querySelector(".panel.active")?.id?.replace("Panel","")]||430},location.origin);}}
+function notifyEmbedHeight(){if(window.parent!==window){const active=document.querySelector(".panel.active")?.id?.replace("Panel","")||"login";const heights={login:390,register:790,password:440};const height=$("signedInPanel")&&!$("signedInPanel").hidden?Math.max(820,document.documentElement.scrollHeight+24):(heights[active]||430);window.parent.postMessage({type:"caps-researcher-embed-height",height},location.origin);}}
 
 $("loginTab").addEventListener("click",()=>{showPanel("login");notifyEmbedHeight();});
 $("registerTab").addEventListener("click",()=>{showPanel("register");notifyEmbedHeight();});
