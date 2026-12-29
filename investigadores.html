@@ -40,6 +40,12 @@
 body.embedded #recoveryModal,body.embedded #recoveryConfirmModal{display:none!important}
 /* Embedded researcher credential dialog */
 body.embedded{min-height:0;background:transparent}
+body.embedded.researcher-authenticated .tabs,
+body.embedded.researcher-authenticated #loginPanel>h2,
+body.embedded.researcher-authenticated #loginPanel>.intro,
+body.embedded.researcher-authenticated #loginForm{display:none!important}
+body.embedded .researcher-workspace{max-height:78vh;overflow-y:auto;overscroll-behavior:contain}
+body.embedded .researcher-workspace[hidden]{display:none!important}
 body.embedded header,body.embedded .hero,body.embedded footer{display:none}
 body.embedded .wrap{width:100%;margin:0}
 body.embedded main{padding:0}
@@ -439,19 +445,24 @@ $("loginForm").addEventListener("submit",async e=>{
   const {data,error}=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
   if(error)throw error;
   if(!data.user.email_confirmed_at){capsClosing=true;capsStopIdleGuard();await supabase.auth.signOut({scope:"local"});throw new Error("Debes verificar tu correo electrónico antes de ingresar.");}
-  // Se marca esta autenticación, pero el guardián de sesión se activa en area-investigador.html.
-  // Activarlo aquí instala beforeunload y puede bloquear precisamente esta navegación.
   localStorage.setItem(CAPS_SESSION_START_KEY,localStorage.getItem(CAPS_FORCE_LOGOUT_KEY)||"");
   localStorage.removeItem(CAPS_ACTIVITY_KEY);
-  $("loginNotice").textContent="Acceso correcto. Abriendo tu espacio privado…";
-  // Navegación superior en la pestaña actual, incluso si el formulario está dentro del modal/iframe.
-  window.top.location.replace("https://juanvalenzuelaperu-jv.github.io/CAPS/area-investigador.html");
+  if(!capsStartIdleGuard(data.session))throw new Error("La sesión no pudo activarse. Vuelve a ingresar.");
+  await loadResearcherWorkspace(data.user);
+  document.body.classList.add("researcher-authenticated");
+  $("loginNotice").textContent="";
+  notifyEmbedHeight();
  }catch(err){
+  capsClosing=true;capsStopIdleGuard();
+  try{await supabase.auth.signOut({scope:"local"});}catch(_){}
+  localStorage.removeItem(CAPS_ACTIVITY_KEY);
+  localStorage.removeItem(CAPS_SESSION_START_KEY);
+  $("signedInPanel").hidden=true;
+  document.body.classList.remove("researcher-authenticated");
   notice("loginNotice",err.message||"No se pudo iniciar sesión.",true);
  }finally{b.disabled=false;}
 });
 });
-
 function openRecoveryModal(){
  if(window.parent!==window){
   window.parent.postMessage({type:"caps-recovery-open",email:$("loginEmail").value.trim()},location.origin);
@@ -690,7 +701,7 @@ async function renderVoiceSamples(samples){
   if(!error&&data?.signedUrl)audio.src=data.signedUrl;row.append(label,audio);host.appendChild(row);
  }
 }
-$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await capsCloseSession("manual",false);$("signedInPanel").hidden=true;$("loginForm").reset();notice("loginNotice","Sesión cerrada.");showPanel("login");notifyEmbedHeight();});
+$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await capsCloseSession("manual",false);$("signedInPanel").hidden=true;document.body.classList.remove("researcher-authenticated");$("loginForm").reset();notice("loginNotice","Sesión cerrada.");showPanel("login");notifyEmbedHeight();});
 
 async function init(){
  notifyEmbedHeight();
@@ -713,7 +724,12 @@ async function init(){
  else if(closedReason==="refresh")notice("loginNotice","La sesión se cerró al actualizar la página. Ingresa nuevamente.");
  else if(closedReason==="other_tab")notice("loginNotice","La sesión se cerró desde otra pestaña de CAPS. Ingresa nuevamente.");
  if(session&&(flow==="invite"||flow==="recovery"||flow==="signup")){showPanel("password");$("passwordIntro").textContent=flow==="recovery"?"Crea una nueva contraseña para recuperar el acceso a tu cuenta.":"Tu correo ha sido verificado. Crea tu contraseña personal para activar tu cuenta.";notifyEmbedHeight();return;}
- if(session){if(!capsStartIdleGuard(session)){await capsCloseSession("idle",false);notice("loginNotice","La sesión había superado los 10 minutos de inactividad. Ingresa nuevamente.");return;}if(!closedReason)notice("loginNotice","Tu sesión de CAPS está activa. Tu espacio privado se abrirá en esta misma pestaña.");}
+ if(session){
+  if(!capsStartIdleGuard(session)){await capsCloseSession("idle",false);notice("loginNotice","La sesión había superado los 10 minutos de inactividad. Ingresa nuevamente.");return;}
+  try{await loadResearcherWorkspace(session.user);document.body.classList.add("researcher-authenticated");notifyEmbedHeight();}
+  catch(err){await capsCloseSession("refresh",false);notice("loginNotice",err.message||"No se pudo cargar tu espacio privado.");return;}
+  if(!closedReason)notice("loginNotice","Tu sesión de CAPS está activa.");
+ }
 }
 init();
 </script>
