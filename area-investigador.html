@@ -168,7 +168,7 @@ const CAPS_ACTIVITY_KEY="caps_researcher_last_activity_official_v1";
 const CAPS_HOME_URL="https://juanvalenzuelaperu-jv.github.io/CAPS/";
 const CAPS_LOGIN_URL=CAPS_HOME_URL+"investigadores.html";
 let capsClockBaseMs=null,capsClockBaseMono=null,capsClockSyncing=false;
-let capsAuthenticated=false,capsClosing=false,capsIdleTimer=null,capsLastActivityMono=performance.now(),capsLastActivityWriteMono=-Infinity;
+let capsAuthenticated=false,capsClosing=false,capsRefreshConfirmed=false,capsIdleTimer=null,capsLastActivityMono=performance.now(),capsLastActivityWriteMono=-Infinity;
 const capsNavigationType=performance.getEntriesByType("navigation")[0]?.type||"navigate";
 async function capsSyncInstitutionalClock(){
  if(capsClockSyncing)return false;
@@ -248,8 +248,18 @@ function capsStartIdleGuard(session,notifyOnIdle=false){
    capsLastActivityWriteMono=performance.now();
   }
  });
- window.addEventListener("beforeunload",event=>{
+ window.addEventListener("keydown",event=>{
   if(!capsAuthenticated||capsClosing)return;
+  const refreshKey=event.key==="F5"||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="r");
+  if(!refreshKey)return;
+  event.preventDefault();
+  if(window.confirm("Al actualizar la página se cerrará tu sesión de CAPS y tendrás que ingresar nuevamente. ¿Deseas continuar?")){
+   capsRefreshConfirmed=true;
+   window.location.reload();
+  }
+ });
+ window.addEventListener("beforeunload",event=>{
+  if(!capsAuthenticated||capsClosing||capsRefreshConfirmed)return;
   event.preventDefault();
   event.returnValue="";
  });
