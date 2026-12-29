@@ -300,17 +300,7 @@ function closeRecoveryModal(){
  $("recoveryModal").setAttribute("aria-hidden","true");
 }
 function closeRecoveryConfirm(){
- $("recoveryConfirmModal").classList.remove("open");
- $("recoveryConfirmModal").setAttribute("aria-hidden","true");
- closeRecoveryModal();
- $("loginEmail").value=$("recoveryEmail").value.trim();
- $("loginPassword").value="";
- $("loginNotice").textContent="";
- $("loginForm").reset();
- $("loginEmail").value=$("recoveryEmail").value.trim();
- showPanel("login");
- notifyEmbedHeight();
- $("loginEmail").focus();
+ window.location.href="https://juanvalenzuelaperu-jv.github.io/CAPS/";
 }
 $("forgotPassword").addEventListener("click",openRecoveryModal);
 $("closeRecoveryModal").addEventListener("click",closeRecoveryModal);
