@@ -133,7 +133,6 @@ body.embedded #loginPanel .field.full{grid-column:1}
         <div class="field"><label for="rpNationalId">Número de identificación</label><input id="rpNationalId" required maxlength="40"></div>
         <div class="field"><label for="rpEmail">Correo de la cuenta (no editable aquí)</label><input id="rpEmail" type="email" readonly></div>
         <div class="field"><label for="rpPhone">Teléfono</label><input id="rpPhone" type="tel" maxlength="40"></div>
-      <div class="field"><label for="rpCertificates">Certificados internacionales (separados por coma)</label><input id="rpCertificates" maxlength="500"></div>
       <div class="actions"><button class="btn gold" id="savePersonalData" type="submit">ACTUALIZAR DATOS</button><button class="btn quiet" id="togglePersonalHistory" type="button">VER HISTORIAL</button></div>
       <div class="notice" id="personalNotice" role="status"></div>
     </form>
@@ -400,15 +399,12 @@ function showPanel(name){["login","register","password"].forEach(x=>{$(x+"Panel"
 function notifyEmbedHeight(){if(window.parent!==window){const active=document.querySelector(".panel.active")?.id?.replace("Panel","")||"login";const heights={login:390,register:790,password:440};const height=$("signedInPanel")&&!$("signedInPanel").hidden?Math.max(820,document.documentElement.scrollHeight+24):(heights[active]||430);window.parent.postMessage({type:"caps-researcher-embed-height",height},location.origin);}}
 
 function digits(v){return String(v||"").replace(/\D/g,"");}
-$("noCertificates").addEventListener("change",e=>{if(e.target.checked)$("certChoices").querySelectorAll('input:not(#noCertificates)').forEach(x=>x.checked=false);});
-$("certChoices").querySelectorAll('input:not(#noCertificates)').forEach(x=>x.addEventListener("change",()=>{if(x.checked)$("noCertificates").checked=false;}));
 
 $("applicationForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("submitApplication");b.disabled=true;notice("applicationNotice","Enviando tu solicitud a CAPS…");
  try{
-  const certificates=[...$("certChoices").querySelectorAll("input:checked")].map(x=>x.value);const other=$("otherCertificate").value.trim();if(other)certificates.push("Otro: "+other);
   const birthDate=$("birth_date").value;const today=new Date();today.setHours(0,0,0,0);if(!birthDate||new Date(birthDate+"T00:00:00")>today)throw new Error("Ingresa una fecha de nacimiento válida.");
-  const data={full_name:$("full_name").value.trim(),birth_date:birthDate,nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),certificates};
+  const data={full_name:$("full_name").value.trim(),birth_date:birthDate,nationality:$("nationality").value.trim(),national_id:$("national_id").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim()}
   const saved=await api("submit_application",data);
   if(saved?.ok!==true||!saved?.id)throw new Error("Supabase no confirmó el guardado de tu solicitud. No cierres esta ventana; inténtalo nuevamente.");
   $("applicationForm").reset();notice("applicationNotice","Solicitud guardada correctamente en Supabase. CAPS revisará tus datos. Si es aprobada, recibirás un correo para activar tu cuenta.");
@@ -620,8 +616,7 @@ async function loadResearcherWorkspace(user){
 $("researcherPersonalForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("savePersonalData");b.disabled=true;notice("personalNotice","Guardando información y conservando la versión anterior en el historial…");
  try{
-  const certificates=getVal("rpCertificates").split(",").map(x=>x.trim()).filter(Boolean);
-  const patch={full_name:getVal("rpFullName"),birth_date:getVal("rpBirthDate"),nationality:getVal("rpNationality"),national_id:getVal("rpNationalId"),phone:getVal("rpPhone"),certificates,updated_at:new Date().toISOString()};
+  const patch={full_name:getVal("rpFullName"),birth_date:getVal("rpBirthDate"),nationality:getVal("rpNationality"),national_id:getVal("rpNationalId"),phone:getVal("rpPhone"),updated_at:new Date().toISOString()};
   const {data,error}=await supabase.from("caps_researcher_applications").update(patch).eq("id",researcherWorkspace.application.id).select("*").single();if(error)throw error;
   researcherWorkspace.application=data;fillPersonal(data,researcherWorkspace.account);setVal("rtName",data.full_name);setVal("rtNationality",researcherWorkspace.technical.nationality||data.nationality);
   await loadPersonalHistory();notice("personalNotice","Información actualizada. La versión anterior quedó guardada en el historial de Supabase.");
