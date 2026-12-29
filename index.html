@@ -279,6 +279,19 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
 
 /* CAPS portals: Investigadores y Administrativo */
 .portal-entry{width:min(1120px,92%);margin:24px auto 0}.portal-heading{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:2px;margin:0 0 10px}.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.portal-card{min-height:88px;display:flex;align-items:center;gap:14px;padding:17px 19px;border:1px solid rgba(217,182,107,.36);border-radius:9px;background:linear-gradient(135deg,rgba(217,182,107,.10),rgba(17,34,57,.72));color:var(--white);text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}.portal-card:hover{border-color:var(--gold);background:rgba(217,182,107,.14);transform:translateY(-1px)}.portal-card-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(217,182,107,.5);border-radius:10px;color:var(--gold);font-size:20px}.portal-card-copy strong{display:block;color:var(--gold);font-size:13px;letter-spacing:.8px}.portal-card-copy small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.4}.portal-modal[hidden]{display:none}.portal-modal{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}.portal-modal-card{position:relative;width:min(1180px,100%);max-height:90vh;overflow:auto;border:1px solid rgba(217,182,107,.5);border-radius:12px;background:var(--navy);box-shadow:0 24px 90px rgba(0,0,0,.6)}.researcher-modal-card{width:min(500px,96vw);height:auto;max-height:90vh;overflow:auto;padding-top:0}.researcher-frame{display:block;width:100%;height:390px;border:0;background:var(--navy);transition:height .15s ease}.portal-modal-close{position:absolute;top:7px;right:7px;z-index:10;width:30px;height:30px;border:1px solid var(--line);border-radius:7px;background:#142a42;color:var(--white);font-size:21px;line-height:1;cursor:pointer}.researcher-modal-card .portal-modal-close{top:7px;right:7px}.admin-modal-card{padding-top:38px}.admin-modal-card>main{margin-top:0;padding-top:8px}.admin-modal-card .portal-modal-close{position:absolute;right:8px;top:8px}.admin-modal-card:has(#vaultWorkspace.hidden){width:min(490px,96vw)}.admin-modal-card:has(#vaultWorkspace.hidden) .lock-shell{max-width:none;padding:15px 18px;border:0;box-shadow:none;background:transparent}.admin-modal-card:has(#vaultWorkspace.hidden) .section-top{margin-bottom:8px}.admin-modal-card:has(#vaultWorkspace.hidden) .section-top p{max-width:390px}.portal-entry{margin-top:clamp(80px,18vh,180px)}body.admin-standalone>header,body.admin-standalone>.hero,body.admin-standalone>.portal-entry,body.admin-standalone>footer{display:none!important}body.admin-standalone #adminModal{position:fixed;inset:0;padding:0;background:var(--navy);backdrop-filter:none}body.admin-standalone .admin-modal-card{width:100%;height:100%;max-height:none;max-width:none;overflow:auto;border:0;border-radius:0;box-shadow:none;padding-top:42px}body.admin-standalone .admin-modal-card>main{width:min(1120px,94%);margin:0 auto;padding-top:8px}body.admin-standalone .admin-modal-card:has(#vaultWorkspace.hidden){width:100%}body.admin-standalone .admin-modal-card:has(#vaultWorkspace.hidden) .lock-shell{max-width:490px;border:1px solid rgba(217,182,107,.25);border-radius:14px;padding:22px;background:linear-gradient(145deg,#142a42,#0f2035)}body.modal-open{overflow:hidden}@media(max-width:680px){.portal-entry{margin-top:clamp(55px,12vh,110px)}.portal-grid{grid-template-columns:1fr}.portal-card{min-height:78px;padding:14px}.portal-modal{padding:7px}.portal-modal-card{max-height:94vh}.researcher-modal-card{width:min(470px,96vw);max-height:92vh}.researcher-frame{height:390px}.admin-modal-card{padding-top:38px}}
+
+/* CAPS researcher applications inside the authenticated administrative workspace */
+.researcher-admin{margin:0 0 22px;padding:17px;border:1px solid rgba(217,182,107,.28);border-radius:12px;background:linear-gradient(145deg,rgba(20,42,66,.92),rgba(15,32,53,.92))}
+.researcher-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.researcher-admin-head h3{font-size:15px;margin:0;color:var(--gold)}
+.researcher-admin-head p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.researcher-admin-list{display:grid;gap:9px}
+.researcher-admin-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.15)}
+.researcher-admin-info{min-width:0}.researcher-admin-info strong{display:block;font-size:12px}.researcher-admin-info small{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.researcher-admin-status{display:inline-block;margin-top:5px;padding:2px 8px;border:1px solid rgba(217,182,107,.35);border-radius:20px;color:var(--gold);font-size:9px}
+.researcher-admin-actions{display:flex;gap:7px;flex-wrap:wrap}.researcher-admin-actions .btn{padding:8px 10px;font-size:9px}
+.researcher-admin-message{min-height:18px;margin-top:8px;color:var(--cyan);font-size:11px}.researcher-admin-message.error{color:#ff9a9a}
+@media(max-width:680px){.researcher-admin-item{align-items:flex-start;flex-direction:column}.researcher-admin-actions{width:100%}.researcher-admin-actions .btn{flex:1}}
 </style>
 </head>
 <body>
@@ -325,7 +338,12 @@ footer strong{color:var(--gold);letter-spacing:1.5px}
       <div class="message" id="loginMessage" role="status" aria-live="polite"></div>
     </div>
 
-    <div id="vaultWorkspace" class="workspace hidden">
+    <div id="vaultWorkspace" class="workspace hidden">\n      <section class="researcher-admin" id="researcherAdminSection" aria-label="Solicitudes de investigadores">
+        <div class="researcher-admin-head"><div><h3>Solicitudes de incorporación · Investigadores</h3><p>Registros recibidos en Supabase CAPS. La aprobación envía una invitación al correo del solicitante.</p></div><button class="btn btn-quiet" id="refreshResearcherApplications" type="button">ACTUALIZAR SOLICITUDES</button></div>
+        <div class="researcher-admin-list" id="researcherApplicationsList"><div class="empty">Cargando solicitudes…</div></div>
+        <div class="researcher-admin-message" id="researcherApplicationsMessage" role="status" aria-live="polite"></div>
+      </section>
+      
       <div class="toolbar">
         <div class="toolbar-title"><strong>Stored research samples</strong><small>Trusted device · access remembered for 30 days</small></div>
         <div class="toolbar-actions"><button class="btn btn-quiet" id="refreshButton" type="button">REFRESH</button><button class="btn btn-quiet" id="logoutButton" type="button">CLOSE SESSION</button></div>
@@ -783,6 +801,38 @@ async function openWorkspace(token) {
   await loadRecords();
   await loadModels();
 }
+
+const RESEARCHER_API = CAPS_URL + "/functions/v1/caps-researchers";
+function researcherAdminMessage(text,isError=false){const n=document.getElementById("researcherApplicationsMessage");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);}
+async function researcherAdminRequest(action,data={}){
+ const response=await fetch(RESEARCHER_API,{method:"POST",headers:{apikey:CAPS_PUBLIC_KEY,"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({action,...data})});
+ const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"No se pudo completar la operación.");return result;
+}
+function renderResearcherApplications(items){
+ const host=document.getElementById("researcherApplicationsList");host.replaceChildren();
+ if(!items.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Todavía no hay solicitudes recibidas.";host.append(empty);return;}
+ items.forEach(app=>{
+  const row=document.createElement("article");row.className="researcher-admin-item";const info=document.createElement("div");info.className="researcher-admin-info";
+  const name=document.createElement("strong");name.textContent=app.full_name||"Sin nombre";
+  const detail=document.createElement("small");const born=app.birth_date?new Date(app.birth_date+"T00:00:00").toLocaleDateString("es-PE"):"No indicada";detail.textContent="Nacimiento: "+born+" · "+(app.nationality||"")+" · ID "+(app.national_id||"")+" · "+(app.email||"")+" · "+(app.phone||"");
+  const status=document.createElement("span");status.className="researcher-admin-status";status.textContent=({pending:"PENDIENTE DE REVISIÓN",invited:"INVITACIÓN ENVIADA",account_created:"CUENTA ACTIVADA",rejected:"SOLICITUD RECHAZADA"})[app.status]||app.status;
+  info.append(name,detail,status);row.append(info);
+  if(app.status==="pending"){
+   const actions=document.createElement("div");actions.className="researcher-admin-actions";
+   const approve=document.createElement("button");approve.className="btn btn-gold";approve.type="button";approve.textContent="APROBAR Y ENVIAR CORREO";approve.addEventListener("click",async()=>{if(!confirm("¿Aprobar la solicitud de "+app.full_name+" y enviar una invitación a "+app.email+"?"))return;approve.disabled=true;try{await researcherAdminRequest("approve_application",{application_id:app.id});researcherAdminMessage("Invitación enviada a "+app.email+".");await loadResearcherApplications();}catch(err){researcherAdminMessage(err.message,true);approve.disabled=false;}});
+   const reject=document.createElement("button");reject.className="btn btn-quiet";reject.type="button";reject.textContent="RECHAZAR";reject.addEventListener("click",async()=>{if(!confirm("¿Rechazar la solicitud de "+app.full_name+"?"))return;reject.disabled=true;try{await researcherAdminRequest("reject_application",{application_id:app.id});researcherAdminMessage("Solicitud rechazada.");await loadResearcherApplications();}catch(err){researcherAdminMessage(err.message,true);reject.disabled=false;}});
+   actions.append(approve,reject);row.append(actions);
+  }
+  host.append(row);
+ });
+}
+async function loadResearcherApplications(){
+ const host=document.getElementById("researcherApplicationsList");if(!sessionToken||!host)return;host.innerHTML='<div class="empty">Sincronizando solicitudes…</div>';
+ try{const out=await researcherAdminRequest("list_applications");renderResearcherApplications(out.applications||[]);researcherAdminMessage("Solicitudes sincronizadas con Supabase.");}
+ catch(err){host.replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent=err.message;host.append(empty);researcherAdminMessage(err.message,true);}
+}
+document.getElementById("refreshResearcherApplications").addEventListener("click",loadResearcherApplications);
+
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
   const adminLaunchWindow = window.open("about:blank", "_blank");
