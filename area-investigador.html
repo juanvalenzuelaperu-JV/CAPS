@@ -237,7 +237,7 @@ async function capsCloseSession(reason,redirect=true){
  try{await supabase.auth.signOut({scope:"local"});}catch(error){console.warn("CAPS · Cierre local de sesión:",error);}
  try{localStorage.removeItem(CAPS_ACTIVITY_KEY);localStorage.removeItem(CAPS_SESSION_START_KEY);}catch(_){}
  if(redirect){
-  const target=reason==="manual"?CAPS_HOME_URL:CAPS_LOGIN_URL+"?session_closed="+encodeURIComponent(reason);
+  const target=(reason==="manual"||reason==="page_refresh")?CAPS_HOME_URL:CAPS_LOGIN_URL+"?session_closed="+encodeURIComponent(reason);
   window.location.replace(target);
  }
 }
@@ -475,7 +475,7 @@ async function initResearcherArea(){
   const sessionStartSignal=localStorage.getItem(CAPS_SESSION_START_KEY);
   if(session&&forceLogoutSignal&&forceLogoutSignal!==sessionStartSignal){await capsCloseSession("refresh",true);return;}
   if(session&&capsNavigationType==="reload"){
-   await capsCloseSession("refresh",true);
+   await capsCloseSession("page_refresh",true);
    return;
   }
   if(error)throw error;
