@@ -265,6 +265,13 @@ function capsStartIdleGuard(session,notifyOnIdle=false){
  return true;
 }
 
+supabase.auth.onAuthStateChange(event=>{
+ if(event==="SIGNED_OUT"&&capsAuthenticated&&!capsClosing){
+  capsClosing=true;capsStopIdleGuard();
+  if(location.pathname.endsWith("area-investigador.html"))window.location.replace(CAPS_LOGIN_URL+"?session_closed=other_tab");
+  else notice("loginNotice","Tu sesión de CAPS se cerró desde otra pestaña. Ingresa nuevamente.");
+ }
+});
 function notice(id,text,error=false){const n=$(id);if(!n)return;n.textContent=text;n.classList.toggle("error",!!error);}
 function notifyEmbedHeight(){}
 /* Researcher workspace */
