@@ -466,7 +466,6 @@ $("loginForm").addEventListener("submit",async e=>{
   notice("loginNotice",err.message||"No se pudo iniciar sesión.",true);
  }finally{b.disabled=false;}
 });
-});
 function openRecoveryModal(){
  if(window.parent!==window){
   window.parent.postMessage({type:"caps-recovery-open",email:$("loginEmail").value.trim()},location.origin);
