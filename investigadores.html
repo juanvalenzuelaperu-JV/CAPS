@@ -36,6 +36,8 @@
 @media(max-width:620px){.researcher-workspace{padding:12px}.researcher-tab{flex:1 1 28%;padding:8px 5px;font-size:9px}.parent-language-row,.parent-language-head{grid-template-columns:1fr 1fr}.parent-language-head{display:none}.parent-language-row>*:first-child{grid-column:1/-1}.voice-sample{align-items:flex-start;flex-direction:column}.voice-sample audio{width:100%}}
 @media(max-width:620px){.grid{grid-template-columns:1fr}.language-row{grid-template-columns:1fr 1fr}.language-row .remove{grid-column:1/-1;justify-self:end}.application{align-items:flex-start;flex-direction:column}.application-actions{width:100%}.application-actions .btn{flex:1}.head{min-height:62px}.brand small{max-width:210px}}
 
+/* En el iframe, recuperación y confirmación se gestionan exclusivamente como ventanas independientes del portal principal. */
+body.embedded #recoveryModal,body.embedded #recoveryConfirmModal{display:none!important}
 /* Embedded researcher credential dialog */
 body.embedded{min-height:0;background:transparent}
 body.embedded header,body.embedded .hero,body.embedded footer{display:none}
