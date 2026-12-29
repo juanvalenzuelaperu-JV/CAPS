@@ -327,6 +327,13 @@ function capsStartIdleGuard(session,notifyOnIdle=false){
  return true;
 }
 
+supabase.auth.onAuthStateChange(event=>{
+ if(event==="SIGNED_OUT"&&capsAuthenticated&&!capsClosing){
+  capsClosing=true;capsStopIdleGuard();
+  if(location.pathname.endsWith("area-investigador.html"))window.location.replace(CAPS_LOGIN_URL+"?session_closed=other_tab");
+  else notice("loginNotice","Tu sesión de CAPS se cerró desde otra pestaña. Ingresa nuevamente.");
+ }
+});
 function notice(id,text,error=false){const n=$(id);n.textContent=text;n.classList.toggle("error",!!error);}
 async function api(action,data={},token=""){const headers={"Content-Type":"application/json","apikey":KEY};if(token)headers.Authorization="Bearer "+token;const r=await fetch(API,{method:"POST",headers,body:JSON.stringify({action,...data})});const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||"No se pudo completar la operación.");return out;}
 function showPanel(name){["login","register","password"].forEach(x=>{$(x+"Panel").classList.toggle("active",x===name);});$("loginTab").classList.toggle("active",name==="login");$("registerTab").classList.toggle("active",name==="register");}
@@ -635,7 +642,7 @@ async function renderVoiceSamples(samples){
   if(!error&&data?.signedUrl)audio.src=data.signedUrl;row.append(label,audio);host.appendChild(row);
  }
 }
-$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await supabase.auth.signOut();$("signedInPanel").hidden=true;$("loginForm").reset();notice("loginNotice","Sesión cerrada.");showPanel("login");notifyEmbedHeight();});
+$("signOutButton").addEventListener("click",async()=>{if(researcherWorkspace.stream)researcherWorkspace.stream.getTracks().forEach(t=>t.stop());await capsCloseSession("manual",false);$("signedInPanel").hidden=true;$("loginForm").reset();notice("loginNotice","Sesión cerrada.");showPanel("login");notifyEmbedHeight();});
 
 async function init(){
  notifyEmbedHeight();
