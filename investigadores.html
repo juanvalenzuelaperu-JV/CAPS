@@ -214,6 +214,39 @@ body.embedded #loginPanel .field.full{grid-column:1}
   </section>
 </div>
 <footer>CAPS · Center for Applied Phonetics and Voice Spectrum Reading</footer>
+<script>
+/* Navegación esencial independiente de la carga de Supabase. */
+(function(){
+  const $ = id => document.getElementById(id);
+  function switchPanel(name){
+    ["login","register","password"].forEach(x=>{
+      const panel=$(x+"Panel");
+      if(panel) panel.classList.toggle("active",x===name);
+    });
+    $("loginTab")?.classList.toggle("active",name==="login");
+    $("registerTab")?.classList.toggle("active",name==="register");
+    if(window.parent!==window){
+      const heights={login:390,register:790,password:440};
+      window.parent.postMessage({type:"caps-researcher-embed-height",height:heights[name]||430},location.origin);
+    }
+  }
+  $("loginTab")?.addEventListener("click",()=>switchPanel("login"));
+  $("registerTab")?.addEventListener("click",()=>switchPanel("register"));
+  $("forgotPassword")?.addEventListener("click",()=>{
+    const email=$("loginEmail")?.value.trim()||"";
+    if(window.parent!==window){
+      window.parent.postMessage({type:"caps-recovery-open",email},location.origin);
+      return;
+    }
+    const field=$("recoveryEmail"), modal=$("recoveryModal"), notice=$("recoveryNotice"), send=$("sendRecovery");
+    if(field)field.value=email;
+    if(notice){notice.textContent="";notice.classList.remove("error");}
+    if(send)send.disabled=false;
+    if(modal){modal.classList.add("open");modal.setAttribute("aria-hidden","false");}
+    window.setTimeout(()=>field?.focus(),30);
+  });
+})();
+</script>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const API="https://xuhrhlwsyjxqimaerhrj.supabase.co/functions/v1/caps-researchers";
@@ -356,8 +389,6 @@ async function api(action,data={},token=""){const headers={"Content-Type":"appli
 function showPanel(name){["login","register","password"].forEach(x=>{$(x+"Panel").classList.toggle("active",x===name);});$("loginTab").classList.toggle("active",name==="login");$("registerTab").classList.toggle("active",name==="register");}
 function notifyEmbedHeight(){if(window.parent!==window){const active=document.querySelector(".panel.active")?.id?.replace("Panel","")||"login";const heights={login:390,register:790,password:440};const height=$("signedInPanel")&&!$("signedInPanel").hidden?Math.max(820,document.documentElement.scrollHeight+24):(heights[active]||430);window.parent.postMessage({type:"caps-researcher-embed-height",height},location.origin);}}
 
-$("loginTab").addEventListener("click",()=>{showPanel("login");notifyEmbedHeight();});
-$("registerTab").addEventListener("click",()=>{showPanel("register");notifyEmbedHeight();});
 function digits(v){return String(v||"").replace(/\D/g,"");}
 $("noCertificates").addEventListener("change",e=>{if(e.target.checked)$("certChoices").querySelectorAll('input:not(#noCertificates)').forEach(x=>x.checked=false);});
 $("certChoices").querySelectorAll('input:not(#noCertificates)').forEach(x=>x.addEventListener("change",()=>{if(x.checked)$("noCertificates").checked=false;}));
@@ -436,7 +467,6 @@ function closeRecoveryModal(){
 function closeRecoveryConfirm(){
  window.location.href="https://juanvalenzuelaperu-jv.github.io/CAPS/";
 }
-$("forgotPassword").addEventListener("click",openRecoveryModal);
 $("closeRecoveryModal").addEventListener("click",closeRecoveryModal);
 $("cancelRecovery").addEventListener("click",closeRecoveryModal);
 $("recoveryModal").addEventListener("click",e=>{if(e.target===$("recoveryModal"))closeRecoveryModal();});
