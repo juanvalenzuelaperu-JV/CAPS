@@ -53,6 +53,25 @@ body.embedded .admin{display:none!important}
 body.embedded #loginPanel .grid{grid-template-columns:1fr}
 body.embedded #loginPanel .field.full{grid-column:1}
 @media(max-width:620px){body.embedded .card{padding:16px 13px 13px}}
+
+/* Password recovery dialogs */
+.recovery-modal{position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
+.recovery-modal.open{display:flex}
+.recovery-dialog{width:min(390px,100%);padding:21px;background:linear-gradient(145deg,#142a42,#0f2035);border:1px solid rgba(217,182,107,.55);border-radius:12px;box-shadow:0 22px 75px rgba(0,0,0,.55)}
+.recovery-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.recovery-dialog-head h3{font-size:15px;margin:0;color:var(--white)}
+.recovery-close{width:29px;height:29px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.05);color:var(--muted);font-size:17px;cursor:pointer}
+.recovery-symbol{width:48px;height:48px;margin:4px auto 12px;border:1px solid rgba(217,182,107,.55);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-size:22px}
+.recovery-dialog h4{text-align:center;font-size:15px;margin:0 0 5px}
+.recovery-copy{text-align:center;color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 15px}
+.recovery-dialog .field label{font-size:9px}
+.recovery-dialog .field input{padding:11px 12px}
+.recovery-dialog-actions{display:flex;gap:8px;margin-top:15px}
+.recovery-dialog-actions .btn{flex:1}
+.recovery-dialog .notice{margin-top:8px;min-height:18px;text-align:center}
+.recovery-dialog .notice:empty{display:none}
+.recovery-confirm .recovery-dialog-actions{margin-top:18px}
+@media(max-width:420px){.recovery-dialog{padding:18px}}
 </style>
 </head>
 <body>
@@ -169,6 +188,29 @@ body.embedded #loginPanel .field.full{grid-column:1}
 <div class="admin" id="adminPanel" hidden><div class="admin-head"><div><h3>Gestión administrativa · Solicitudes</h3><p class="small-note">Panel protegido por la sesión maestra de CAPS.</p></div><button class="btn quiet" id="reloadApplications" type="button">ACTUALIZAR</button></div><div class="application-list" id="applicationList"><p class="small-note">Cargando solicitudes…</p></div><div class="notice" id="adminNotice"></div></div>
 </section>
 </main>
+
+<div class="recovery-modal" id="recoveryModal" aria-hidden="true">
+  <section class="recovery-dialog" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
+    <div class="recovery-dialog-head"><h3 id="recoveryTitle">Recuperar contraseña</h3><button class="recovery-close" id="closeRecoveryModal" type="button" aria-label="Cerrar">×</button></div>
+    <div class="recovery-symbol" aria-hidden="true">✉</div>
+    <h4>¿Olvidaste tu contraseña?</h4>
+    <p class="recovery-copy">Escribe el correo electrónico asociado a tu cuenta de investigador CAPS. Te enviaremos un enlace para restablecer tu contraseña.</p>
+    <form id="recoveryForm">
+      <div class="field"><label for="recoveryEmail">Correo electrónico de recuperación</label><input id="recoveryEmail" type="email" autocomplete="email" maxlength="180" required placeholder="investigador@correo.com"></div>
+      <div class="notice" id="recoveryNotice" role="status"></div>
+      <div class="recovery-dialog-actions"><button class="btn quiet" id="cancelRecovery" type="button">CANCELAR</button><button class="btn gold" id="sendRecovery" type="submit">ENVIAR ENLACE</button></div>
+    </form>
+  </section>
+</div>
+<div class="recovery-modal recovery-confirm" id="recoveryConfirmModal" aria-hidden="true">
+  <section class="recovery-dialog" role="dialog" aria-modal="true" aria-labelledby="recoveryConfirmTitle">
+    <div class="recovery-dialog-head"><h3>CAPS · Recuperación de contraseña</h3></div>
+    <div class="recovery-symbol" aria-hidden="true">✓</div>
+    <h4 id="recoveryConfirmTitle">¡Revisa tu correo electrónico!</h4>
+    <p class="recovery-copy">Hemos procesado tu solicitud de recuperación. Si el correo está asociado a una cuenta CAPS, recibirás un mensaje con un enlace para actualizar tu contraseña. Abre ese mensaje y sigue sus instrucciones.</p>
+    <div class="recovery-dialog-actions"><button class="btn gold" id="acceptRecovery" type="button">ACEPTAR</button></div>
+  </section>
+</div>
 <footer>CAPS · Center for Applied Phonetics and Voice Spectrum Reading</footer>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -238,7 +280,51 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$(
  }catch(err){notice("loginNotice",err.message||"No se pudo iniciar sesión.",true);}finally{b.disabled=false;}
 });
 
-$("forgotPassword").addEventListener("click",async()=>{const email=$("loginEmail").value.trim();if(!email){notice("loginNotice","Escribe primero tu correo electrónico.",true);return;}try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:PAGE_URL});if(error)throw error;notice("loginNotice","Si el correo corresponde a una cuenta, recibirás instrucciones para restablecer tu contraseña.");}catch(err){notice("loginNotice",err.message,true);}});
+function openRecoveryModal(){
+ $("recoveryEmail").value=$("loginEmail").value.trim();
+ $("recoveryNotice").textContent="";
+ $("sendRecovery").disabled=false;
+ $("recoveryModal").classList.add("open");
+ $("recoveryModal").setAttribute("aria-hidden","false");
+ setTimeout(()=>$("recoveryEmail").focus(),30);
+}
+function closeRecoveryModal(){
+ $("recoveryModal").classList.remove("open");
+ $("recoveryModal").setAttribute("aria-hidden","true");
+}
+function closeRecoveryConfirm(){
+ $("recoveryConfirmModal").classList.remove("open");
+ $("recoveryConfirmModal").setAttribute("aria-hidden","true");
+ $("loginEmail").value=$("recoveryEmail").value.trim();
+ $("loginPassword").value="";
+ $("loginNotice").textContent="";
+}
+$("forgotPassword").addEventListener("click",openRecoveryModal);
+$("closeRecoveryModal").addEventListener("click",closeRecoveryModal);
+$("cancelRecovery").addEventListener("click",closeRecoveryModal);
+$("recoveryModal").addEventListener("click",e=>{if(e.target===$("recoveryModal"))closeRecoveryModal();});
+$("recoveryForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const email=$("recoveryEmail").value.trim();
+ if(!email||!$("recoveryEmail").checkValidity()){$("recoveryEmail").reportValidity();return;}
+ const button=$("sendRecovery");button.disabled=true;$("recoveryNotice").textContent="Enviando solicitud…";$("recoveryNotice").classList.remove("error");
+ try{
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:PAGE_URL});
+  if(error)throw error;
+  closeRecoveryModal();
+  $("recoveryConfirmModal").classList.add("open");
+  $("recoveryConfirmModal").setAttribute("aria-hidden","false");
+  $("acceptRecovery").focus();
+ }catch(err){
+  $("recoveryNotice").textContent=err.message||"No se pudo enviar la solicitud. Inténtalo nuevamente.";
+  $("recoveryNotice").classList.add("error");
+  button.disabled=false;
+ }
+});
+$("acceptRecovery").addEventListener("click",closeRecoveryConfirm);
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&$("recoveryModal").classList.contains("open"))closeRecoveryModal();
+});
 
 $("passwordForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("newPassword").value;if(password.length<8){notice("passwordNotice","La contraseña debe tener al menos 8 caracteres.",true);return;}if(password!==$("confirmPassword").value){notice("passwordNotice","Las contraseñas no coinciden.",true);return;}const b=$("savePassword");b.disabled=true;try{
  const {data,error}=await supabase.auth.updateUser({password});if(error)throw error;
